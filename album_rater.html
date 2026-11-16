@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<title>Album Rater</title>
+<script>try{if(JSON.parse(localStorage.getItem('albumrater_theme'))==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ──────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:       #111111;
+  --surface:  #191919;
+  --line:     #262626;
+  --muted:    #3a3a3a;
+  --sub:      #6a6a6a;
+  --text:     #f2eed9;
+  --accent:   #c8973a;
+  --accent-d: #a07828;
+  --r0: #444444;
+  --r1: #7a9e6e;
+  --r2: #5b8fc4;
+  --r3: #c8973a;
+  --r4: #6a6a6a;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+  --on-accent: #111111;
+  --on-r0: #aaaaaa;
+  --danger: #c06060;
+}
+:root[data-theme="light"] {
+  --bg:       #f5f1e6;
+  --surface:  #ece7d8;
+  --line:     #dcd5c0;
+  --muted:    #bdb59d;
+  --sub:      #7d7763;
+  --text:     #1f1d17;
+  --accent:   #9c6d12;
+  --accent-d: #82590c;
+  --r0: #a8a398;
+  --r1: #5d8a50;
+  --r2: #3f74ad;
+  --r3: #b07d1c;
+  --r4: #8a8470;
+  --on-accent: #ffffff;
+  --on-r0: #ffffff;
+  --danger: #b04545;
+}
+html { background: var(--bg); }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bot);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Screens ────────────────────────────────────────────── */
+.screen { display: none; flex-direction: column; min-height: 100dvh; }
+.screen.active { display: flex; }
+
+/* ── Search screen ──────────────────────────────────────── */
+#scr-search {
+  padding: 52px 24px 32px;
+  justify-content: center;
+  gap: 0;
+}
+.wordmark-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+.wordmark {
+  font-family: 'Instrument Serif', serif;
+  font-size: 13px;
+  letter-spacing: .12em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.btn-changelog {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .04em;
+  padding: 4px 9px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s, color .15s;
+}
+.btn-changelog:active { color: var(--text); border-color: var(--sub); }
+.headline {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(32px, 8vw, 52px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 48px;
+}
+.headline i { font-style: italic; color: var(--sub); }
+
+.field-group { display: flex; flex-direction: column; gap: 20px; margin-bottom: 24px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sub);
+  letter-spacing: .06em;
+}
+.field-label span { color: var(--muted); font-weight: 400; }
+input[type="text"], input[type="number"] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  padding: 13px 14px;
+  outline: none;
+  width: 100%;
+  transition: border-color .15s;
+  -webkit-appearance: none;
+}
+input:focus { border-color: var(--accent); }
+input::placeholder { color: var(--muted); }
+
+/* Search history dropdown */
+.search-hist-wrap { position: relative; }
+.search-hist-list {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0; right: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: none;
+  z-index: 20;
+}
+.search-hist-list.open { display: block; }
+.sh-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+.sh-item:last-child { border-bottom: none; }
+.sh-item:active { background: var(--bg); }
+.sh-text { font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-del { font-size: 16px; color: var(--sub); background: none; border: none; cursor: pointer; padding: 0 0 0 8px; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+
+.btn {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  letter-spacing: .01em;
+  transition: opacity .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { opacity: .75; }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn-primary  { background: var(--accent); color: var(--on-accent); }
+.btn-ghost    { background: transparent; color: var(--sub); border: 1px solid var(--line); }
+.btn-back     {
+  background: none; border: none; color: var(--sub);
+  font-family: 'Inter', sans-serif; font-size: 13px;
+  cursor: pointer; padding: 0; text-align: left;
+  display: flex; align-items: center; gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-back:active { color: var(--text); }
+
+.status-msg { font-size: 13px; color: var(--sub); margin-top: 12px; min-height: 20px; }
+.status-msg.error { color: var(--danger); }
+
+.loader {
+  display: none;
+  width: 18px; height: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin: 12px auto 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Picker screen ──────────────────────────────────────── */
+#scr-picker { padding: 0; }
+.screen-header {
+  padding: 20px 20px 16px;
+  padding-top: calc(20px + var(--safe-top));
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.screen-header-right { margin-left: auto; display: flex; gap: 8px; }
+.screen-header-title { font-size: 14px; font-weight: 500; color: var(--sub); }
+.release-list { flex: 1; overflow-y: auto; }
+.release-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  gap: 12px;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .1s;
+}
+.release-item:active { background: var(--surface); }
+.rel-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rel-title { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rel-artist { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rel-meta {
+  font-size: 11px;
+  color: var(--sub);
+  text-align: right;
+  flex-shrink: 0;
+  line-height: 1.6;
+}
+
+/* ── Rating screen ──────────────────────────────────────── */
+#scr-rating { padding: 0; }
+.album-banner {
+  padding: 20px 20px 18px;
+  padding-top: calc(20px + var(--safe-top));
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.album-banner-back { margin-bottom: 12px; }
+.album-name {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(18px, 5vw, 26px);
+  line-height: 1.15;
+  color: var(--text);
+}
+.album-meta { font-size: 12px; color: var(--sub); margin-top: 3px; }
+
+/* preset bar */
+.preset-bar {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  align-items: center;
+}
+.preset-label { font-size: 11px; color: var(--sub); margin-right: 2px; letter-spacing: .04em; }
+.preset-btn {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .1s, color .1s;
+}
+.preset-btn:active { border-color: var(--accent); color: var(--accent); }
+
+/* track list */
+.track-list { flex: 1; overflow-y: auto; }
+.track-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  min-height: 56px;
+}
+.track-row:last-child { border-bottom: none; }
+.t-num {
+  font-family: 'Instrument Serif', serif;
+  font-size: 13px;
+  color: var(--sub);
+  text-align: right;
+}
+.t-info { min-width: 0; }
+.t-title {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-dur { font-size: 11px; color: var(--sub); margin-top: 1px; }
+
+/* rating buttons */
+.rating-group {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.rb {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--muted);
+  border-radius: 0;
+  background: transparent;
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .1s, border-color .1s, color .1s;
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rb:active { opacity: .7; }
+.rb.sel-0 { background: var(--r0); border-color: var(--r0); color: var(--on-r0); }
+.rb.sel-1 { background: var(--r1); border-color: var(--r1); color: #111; }
+.rb.sel-2 { background: var(--r2); border-color: var(--r2); color: #111; }
+.rb.sel-3 { background: var(--r3); border-color: var(--r3); color: #111; }
+
+/* bottom bar */
+.bottom-bar {
+  padding: 14px 20px;
+  padding-bottom: calc(14px + var(--safe-bot));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  bottom: 0;
+}
+.enjoy-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.enjoy-label { font-size: 13px; color: var(--sub); flex: 1; }
+.enjoy-row input[type="number"] {
+  width: 72px;
+  font-size: 16px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.enjoy-hint { font-size: 11px; color: var(--muted); }
+
+/* ── Results screen ─────────────────────────────────────── */
+#scr-results { padding: 0; }
+.results-header {
+  padding: 20px 20px 16px;
+  padding-top: calc(20px + var(--safe-top));
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.results-body { flex: 1; overflow-y: auto; }
+
+/* final score block */
+.score-hero {
+  padding: 40px 24px 36px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+.score-hero-grade {
+  position: absolute;
+  top: 32px; right: 24px;
+  font-family: 'Instrument Serif', serif;
+  font-size: 88px;
+  line-height: 1;
+  color: var(--line);
+  user-select: none;
+}
+.score-hero-label { font-size: 11px; color: var(--sub); letter-spacing: .06em; margin-bottom: 8px; }
+.score-hero-value {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(52px, 15vw, 80px);
+  line-height: 1;
+  color: var(--text);
+}
+.score-hero-album {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--sub);
+}
+
+/* best/worst highlight */
+.highlights {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--line);
+}
+.hl-cell {
+  padding: 14px 16px;
+}
+.hl-cell:first-child { border-right: 1px solid var(--line); }
+.hl-label { font-size: 10px; color: var(--sub); letter-spacing: .06em; margin-bottom: 4px; }
+.hl-track { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hl-dur { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+/* runtime row */
+.runtime-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.runtime-label { font-size: 12px; color: var(--sub); }
+.runtime-val { font-family: 'Instrument Serif', serif; font-size: 18px; color: var(--text); }
+
+/* sub scores */
+.sub-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--line);
+}
+.sub-score { padding: 20px 20px 18px; }
+.sub-score:first-child { border-right: 1px solid var(--line); }
+.ss-label { font-size: 11px; color: var(--sub); margin-bottom: 6px; }
+.ss-value {
+  font-family: 'Instrument Serif', serif;
+  font-size: 32px;
+  line-height: 1;
+  color: var(--text);
+}
+.ss-bar { height: 2px; background: var(--line); margin-top: 10px; }
+.ss-fill { height: 2px; background: var(--accent); transition: width .7s cubic-bezier(.4,0,.2,1); width: 0; }
+
+/* breakdown */
+.breakdown {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+.bd-cell {
+  flex: 1;
+  padding: 14px 0;
+  text-align: center;
+  border-right: 1px solid var(--line);
+}
+.bd-cell:last-child { border-right: none; }
+.bd-count { font-family: 'Instrument Serif', serif; font-size: 24px; line-height: 1; }
+.bd-label { font-size: 10px; color: var(--sub); margin-top: 2px; }
+.bd-0 .bd-count { color: var(--r0); }
+.bd-1 .bd-count { color: var(--r1); }
+.bd-2 .bd-count { color: var(--r2); }
+.bd-3 .bd-count { color: var(--r3); }
+
+/* per-track results */
+.result-tracks { padding: 0 0 8px; }
+.rt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.rt-row.rt-best  { background: rgba(200,151,58,.06); }
+.rt-row.rt-worst { background: rgba(68,68,68,.18); }
+.rt-num { font-family: 'Instrument Serif', serif; font-size: 12px; color: var(--sub); width: 24px; text-align: right; flex-shrink: 0; }
+.rt-title { font-size: 13px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-bar-wrap { width: 60px; height: 2px; background: var(--line); flex-shrink: 0; }
+.rt-bar-fill { height: 2px; }
+.rt-label { font-size: 11px; color: var(--sub); width: 32px; text-align: right; flex-shrink: 0; }
+.fill-0 { background: var(--r0); }
+.fill-1 { background: var(--r1); }
+.fill-2 { background: var(--r2); }
+.fill-3 { background: var(--r3); }
+
+.results-footer {
+  padding: 16px 20px;
+  padding-bottom: calc(16px + var(--safe-bot));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.btn-copy {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-copy:active { opacity: .7; }
+.btn-copy.copied { border-color: var(--accent); color: var(--accent); }
+
+/* ── Resume banner ──────────────────────────────────────── */
+.resume-banner {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s;
+}
+.resume-banner:active { border-color: var(--accent-d); }
+.resume-banner.visible { display: block; }
+.resume-title { font-size: 13px; font-weight: 500; color: var(--text); }
+.resume-sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.resume-dismiss {
+  float: right;
+  font-size: 16px;
+  color: var(--sub);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 0 0 12px;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Search screen footer row ───────────────────────────── */
+.search-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.btn-text {
+  background: none;
+  border: none;
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .15s;
+}
+.btn-text:active { color: var(--text); }
+
+/* ── History screen ─────────────────────────────────────── */
+#scr-history { padding: 0; }
+.history-controls {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  flex-wrap: wrap;
+}
+.sort-btn {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  padding: 5px 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sort-btn.active { border-color: var(--accent); color: var(--accent); }
+.history-stats {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 0;
+}
+.hs-cell {
+  flex: 1;
+  text-align: center;
+  border-right: 1px solid var(--line);
+}
+.hs-cell:last-child { border-right: none; }
+.hs-val { font-family: 'Instrument Serif', serif; font-size: 22px; color: var(--text); }
+.hs-lbl { font-size: 10px; color: var(--sub); margin-top: 2px; }
+.history-list { flex: 1; overflow-y: auto; }
+.history-empty {
+  padding: 60px 24px;
+  text-align: center;
+  color: var(--sub);
+  font-size: 14px;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.hi-info { flex: 1; min-width: 0; }
+.hi-title {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hi-sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.hi-score {
+  font-family: 'Instrument Serif', serif;
+  font-size: 26px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.hi-grade {
+  font-size: 11px;
+  text-align: center;
+  margin-top: 1px;
+}
+.hi-right { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; gap: 2px; }
+.hi-delete {
+  background: none;
+  border: none;
+  color: var(--sub);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 8px;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.hi-delete:active { color: #c06060; }
+.history-footer {
+  padding: 14px 20px;
+  padding-bottom: calc(14px + var(--safe-bot));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  bottom: 0;
+}
+
+/* ── Compare screen ─────────────────────────────────────── */
+#scr-compare { padding: 0; }
+.compare-body { flex: 1; overflow-y: auto; }
+.compare-header-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--line);
+}
+.cmp-hdr {
+  padding: 16px;
+  border-right: 1px solid var(--line);
+}
+.cmp-hdr:last-child { border-right: none; }
+.cmp-hdr-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-hdr-sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+.compare-row {
+  display: grid;
+  grid-template-columns: 1fr 40px 1fr;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+}
+.cmp-val {
+  padding: 10px 14px;
+  font-family: 'Instrument Serif', serif;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+}
+.cmp-val.winner { color: var(--accent); }
+.cmp-key {
+  font-size: 10px;
+  color: var(--sub);
+  text-align: center;
+  letter-spacing: .04em;
+  padding: 4px 0;
+}
+.compare-section-label {
+  padding: 10px 16px 4px;
+  font-size: 10px;
+  color: var(--sub);
+  letter-spacing: .06em;
+  border-bottom: 1px solid var(--line);
+}
+.cmp-bar-row {
+  display: grid;
+  grid-template-columns: 1fr 40px 1fr;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+  padding: 8px 0;
+}
+.cmp-bar-cell { padding: 0 12px; }
+.cmp-bar-label { font-size: 11px; color: var(--sub); margin-bottom: 3px; }
+.cmp-bar-label.right { text-align: right; }
+.cmp-mini-bar { height: 3px; background: var(--line); }
+.cmp-mini-fill { height: 3px; background: var(--accent); transition: width .5s; }
+.cmp-mini-fill.dim { background: var(--muted); }
+.cmp-mini-bar.right .cmp-mini-fill { margin-left: auto; }
+
+/* ── Save-to-history button (results footer) ────────────── */
+.btn-save {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-save:active { opacity: .7; }
+.btn-save.saved { background: var(--accent); color: var(--on-accent); }
+
+/* ── Save-progress button (rating bottom bar) ───────────── */
+.btn-save-prog {
+  background: none;
+  border: none;
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 10px 0 0;
+  width: 100%;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-save-prog:active { color: var(--text); }
+.btn-save-prog.saved-prog { color: var(--accent); }
+
+/* ── Modal (changelog + compare picker) ─────────────────── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  z-index: 100;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  width: 100%;
+  max-width: 560px;
+  max-height: 80dvh;
+  display: flex;
+  flex-direction: column;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.modal-title { font-size: 14px; font-weight: 500; }
+.modal-close {
+  background: none; border: none; color: var(--sub);
+  font-size: 20px; cursor: pointer; padding: 0; line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.modal-body { overflow-y: auto; padding: 0; flex: 1; }
+.changelog-entry { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.changelog-ver {
+  font-size: 11px; color: var(--accent); letter-spacing: .06em;
+  font-weight: 500; margin-bottom: 6px;
+}
+.changelog-date { color: var(--sub); font-weight: 400; margin-left: 8px; }
+.changelog-items { list-style: none; }
+.changelog-items li { font-size: 13px; color: var(--sub); padding: 2px 0; }
+.changelog-items li::before { content: '—  '; color: var(--muted); }
+
+/* compare picker inside modal */
+.cmp-pick-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  gap: 12px;
+}
+.cmp-pick-item:active { background: var(--bg); }
+.cmp-pick-item.selected { background: rgba(200,151,58,.08); }
+.cmp-pick-check { width: 18px; height: 18px; border: 1px solid var(--line); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--accent); }
+.cmp-pick-item.selected .cmp-pick-check { border-color: var(--accent); background: rgba(200,151,58,.15); }
+.modal-footer {
+  padding: 14px 20px;
+  padding-bottom: calc(14px + var(--safe-bot));
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+/* ── v5: header actions, theme, update dot ───────────────── */
+.wordmark-actions { display: flex; gap: 8px; align-items: center; }
+.btn-changelog { position: relative; }
+.changelog-dot {
+  position: absolute; top: -3px; right: -3px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); display: none;
+}
+.btn-changelog.has-new .changelog-dot { display: block; }
+
+/* ── v5: cover art ───────────────────────────────────────── */
+.cover {
+  position: relative; flex-shrink: 0;
+  background: var(--surface); border: 1px solid var(--line);
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-family: 'Instrument Serif', serif;
+  line-height: 1; user-select: none;
+}
+.cover img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0; transition: opacity .25s;
+}
+.cover img.loaded { opacity: 1; }
+.banner-row { display: flex; align-items: center; gap: 14px; }
+.banner-text { min-width: 0; flex: 1; }
+.rel-main { flex: 1; }
+.hero-album { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+.hero-album .score-hero-album { margin-top: 0; min-width: 0; }
+
+/* ── v5: final note + results footer + image modal ───────── */
+.note-toggle { display: block; width: 100%; text-align: center; padding: 10px 0 0; }
+.note-wrap { margin-top: 10px; }
+.note-wrap[hidden] { display: none; }
+textarea#inp-note {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 0;
+  color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.4;
+  padding: 10px 12px; width: 100%; resize: none; outline: none; -webkit-appearance: none;
+}
+textarea#inp-note:focus { border-color: var(--accent); }
+textarea#inp-note::placeholder { color: var(--muted); }
+.note-count { text-align: right; font-size: 11px; color: var(--sub); margin-top: 3px; }
+.res-note {
+  padding: 22px 24px; border-bottom: 1px solid var(--line);
+  font-family: 'Instrument Serif', serif; font-style: italic;
+  font-size: 20px; line-height: 1.35; color: var(--text); white-space: pre-wrap;
+}
+.res-note[hidden] { display: none; }
+.footer-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.footer-row .btn-copy { padding: 13px 6px; font-size: 14px; }
+.results-footer .btn-ghost { padding: 12px; }
+.img-body { padding: 16px 20px; text-align: center; }
+.img-body img { max-width: 100%; max-height: 52dvh; border: 1px solid var(--line); }
+.img-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.img-actions .btn[hidden] { display: none; }
+
+/* ── v5: history (expand, artists, filter) ───────────────── */
+.history-item { display: block; padding: 0; gap: 0; }
+.hi-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.hi-row:active { background: var(--surface); }
+.hi-chev { color: var(--muted); font-size: 12px; transition: transform .15s; flex-shrink: 0; }
+.history-item.open .hi-chev { transform: rotate(90deg); }
+.hi-detail { display: none; padding: 2px 20px 16px; background: var(--surface); border-top: 1px solid var(--line); }
+.history-item.open .hi-detail { display: block; }
+.hi-note {
+  font-family: 'Instrument Serif', serif; font-style: italic; font-size: 17px;
+  line-height: 1.35; color: var(--text); padding: 12px 0 4px; white-space: pre-wrap;
+}
+.hi-trk { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.hi-trk:last-of-type { border-bottom: none; }
+.hi-trk-n { width: 22px; text-align: right; color: var(--sub); font-family: 'Instrument Serif', serif; font-size: 12px; flex-shrink: 0; }
+.hi-trk-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hi-trk-r { font-size: 11px; flex-shrink: 0; }
+.hi-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.hi-btn {
+  flex: 1; min-width: 90px; background: transparent; border: 1px solid var(--line);
+  color: var(--text); font: 500 13px 'Inter', sans-serif; padding: 10px 8px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.hi-btn:active { border-color: var(--accent); color: var(--accent); }
+.hi-btn.danger { color: var(--danger); }
+.hi-btn.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+.rb[data-v="4"] { width: 30px; border-style: dashed; font-size: 11px; }
+.rb.sel-4 { background: transparent; border-style: solid; border-color: var(--sub); color: var(--text); }
+.fill-4 { background: transparent; }
+.bd-4 .bd-count { color: var(--sub); }
+.highlights { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.hl-cell { min-width: 0; }
+.history-controls { justify-content: space-between; align-items: center; }
+.seg { display: flex; }
+.seg-btn {
+  background: var(--surface); border: 1px solid var(--line); color: var(--sub);
+  font: 500 12px 'Inter', sans-serif; padding: 5px 12px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.seg-btn + .seg-btn { border-left: none; }
+.seg-btn.active { border-color: var(--accent); color: var(--accent); }
+.sort-group { display: flex; gap: 6px; }
+.sort-group[hidden] { display: none; }
+.hist-filter {
+  display: flex; align-items: center; gap: 8px; padding: 8px 20px;
+  border-bottom: 1px solid var(--line); font-size: 12px; color: var(--sub);
+}
+.hist-filter[hidden] { display: none; }
+.hist-filter button {
+  background: none; border: 1px solid var(--line); color: var(--text);
+  font: 500 12px 'Inter', sans-serif; padding: 3px 8px; cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- ── Search screen ──────────────────────────────────── -->
+<div class="screen active" id="scr-search">
+  <div class="wordmark-row">
+    <div class="wordmark">Album Rater</div>
+    <div class="wordmark-actions">
+      <button class="btn-changelog" id="btn-theme" aria-label="Toggle light/dark theme">◐</button>
+      <button class="btn-changelog" id="btn-open-changelog">What's new<span class="changelog-dot"></span></button>
+    </div>
+  </div>
+  <h1 class="headline">Rate what you<br><i>actually</i> hear.</h1>
+
+  <div class="resume-banner" id="resume-banner">
+    <button class="resume-dismiss" id="resume-dismiss" title="Dismiss">×</button>
+    <div class="resume-title" id="resume-title"></div>
+    <div class="resume-sub" id="resume-sub"></div>
+  </div>
+
+  <div class="field-group">
+    <div class="field">
+      <div class="field-label">Artist <span>(optional)</span></div>
+      <input type="text" id="inp-artist" placeholder="Pink Floyd" autocomplete="off" autocorrect="off">
+    </div>
+    <div class="field">
+      <div class="field-label">Album</div>
+      <div class="search-hist-wrap">
+        <input type="text" id="inp-album" placeholder="The Wall" autocomplete="off" autocorrect="off">
+        <div class="search-hist-list" id="search-hist-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="btn-search">Search</button>
+  <div class="loader" id="loader-search"></div>
+  <div class="status-msg" id="status-search"></div>
+
+  <div class="search-footer">
+    <button class="btn-text" id="btn-history">View history</button>
+  </div>
+</div>
+
+<!-- ── Picker screen ──────────────────────────────────── -->
+<div class="screen" id="scr-picker">
+  <div class="screen-header">
+    <button class="btn-back" id="back-picker">← Back</button>
+    <span class="screen-header-title">Select release</span>
+  </div>
+  <div class="release-list" id="release-list"></div>
+</div>
+
+<!-- ── Rating screen ─────────────────────────────────── -->
+<div class="screen" id="scr-rating">
+  <div class="album-banner">
+    <div class="album-banner-back">
+      <button class="btn-back" id="back-rating">← Back</button>
+    </div>
+    <div class="banner-row">
+      <div id="rating-cover"></div>
+      <div class="banner-text">
+        <div class="album-name" id="rating-album-name"></div>
+        <div class="album-meta" id="rating-album-meta"></div>
+      </div>
+    </div>
+    <div class="loader" id="loader-tracks"></div>
+    <div class="status-msg" id="status-tracks"></div>
+  </div>
+  <div class="preset-bar" id="preset-bar">
+    <span class="preset-label">Set all:</span>
+    <button class="preset-btn" data-v="0">Skip</button>
+    <button class="preset-btn" data-v="1">OK</button>
+    <button class="preset-btn" data-v="2">Good</button>
+    <button class="preset-btn" data-v="3">🔥</button>
+  </div>
+  <div class="track-list" id="track-list"></div>
+  <div class="bottom-bar">
+    <div class="enjoy-row">
+      <span class="enjoy-label">Overall enjoyment</span>
+      <input type="number" id="inp-enjoy" min="0" max="100" value="75" inputmode="numeric">
+      <span class="enjoy-hint">/ 100</span>
+    </div>
+    <button class="btn btn-primary" id="btn-calc">Calculate score</button>
+    <button class="btn-text note-toggle" id="btn-note-toggle" type="button">+ Add a final note</button>
+    <div class="note-wrap" id="note-wrap" hidden>
+      <textarea id="inp-note" maxlength="280" rows="2" placeholder="Final thoughts… (optional)"></textarea>
+      <div class="note-count"><span id="note-count">0</span> / 280</div>
+    </div>
+    <div class="status-msg" id="status-calc"></div>
+    <button class="btn-save-prog" id="btn-save-prog">Save progress</button>
+  </div>
+</div>
+
+<!-- ── Results screen ────────────────────────────────── -->
+<div class="screen" id="scr-results">
+  <div class="results-header">
+    <button class="btn-back" id="back-results">← Edit ratings</button>
+  </div>
+  <div class="results-body">
+    <div class="score-hero">
+      <div class="score-hero-grade" id="res-grade"></div>
+      <div class="score-hero-label">Final score</div>
+      <div class="score-hero-value" id="res-final"></div>
+      <div class="hero-album">
+        <div id="res-cover"></div>
+        <div class="score-hero-album" id="res-album"></div>
+      </div>
+    </div>
+
+    <div class="res-note" id="res-note" hidden></div>
+
+    <div class="runtime-row">
+      <span class="runtime-label">Total runtime</span>
+      <span class="runtime-val" id="res-runtime">—</span>
+    </div>
+
+    <div class="highlights">
+      <div class="hl-cell">
+        <div class="hl-label">BEST TRACK</div>
+        <div class="hl-track" id="hl-best">—</div>
+        <div class="hl-dur" id="hl-best-dur"></div>
+      </div>
+      <div class="hl-cell">
+        <div class="hl-label">WORST TRACK</div>
+        <div class="hl-track" id="hl-worst">—</div>
+        <div class="hl-dur" id="hl-worst-dur"></div>
+      </div>
+    </div>
+
+    <div class="sub-scores">
+      <div class="sub-score">
+        <div class="ss-label">Tracklist</div>
+        <div class="ss-value" id="res-track"></div>
+        <div class="ss-bar"><div class="ss-fill" id="bar-track"></div></div>
+      </div>
+      <div class="sub-score">
+        <div class="ss-label">Enjoyment</div>
+        <div class="ss-value" id="res-enjoy"></div>
+        <div class="ss-bar"><div class="ss-fill" id="bar-enjoy"></div></div>
+      </div>
+    </div>
+
+    <div class="breakdown">
+      <div class="bd-cell bd-0"><div class="bd-count" id="bd-0"></div><div class="bd-label">Skip</div></div>
+      <div class="bd-cell bd-1"><div class="bd-count" id="bd-1"></div><div class="bd-label">OK</div></div>
+      <div class="bd-cell bd-2"><div class="bd-count" id="bd-2"></div><div class="bd-label">Good</div></div>
+      <div class="bd-cell bd-3"><div class="bd-count" id="bd-3"></div><div class="bd-label">Fire</div></div>
+      <div class="bd-cell bd-4"><div class="bd-count" id="bd-4"></div><div class="bd-label">Skit</div></div>
+    </div>
+
+    <div class="result-tracks" id="res-tracks"></div>
+  </div>
+  <div class="results-footer">
+    <button class="btn-save" id="btn-save-history">Save to history</button>
+    <div class="footer-row">
+      <button class="btn-copy" id="btn-copy">Copy tracklist</button>
+      <button class="btn-copy" id="btn-image">Save as image</button>
+    </div>
+    <button class="btn btn-ghost" id="btn-new">Rate another album</button>
+  </div>
+</div>
+
+<!-- ── History screen ────────────────────────────────── -->
+<div class="screen" id="scr-history">
+  <div class="screen-header">
+    <button class="btn-back" id="back-history">← Back</button>
+    <span class="screen-header-title">Rating history</span>
+    <div class="screen-header-right">
+      <button class="btn-text" id="btn-compare-pick" style="font-size:12px">Compare</button>
+    </div>
+  </div>
+  <div class="history-stats" id="history-stats"></div>
+  <div class="history-controls" id="history-controls">
+    <div class="seg">
+      <button class="seg-btn active" data-view="albums">Albums</button>
+      <button class="seg-btn" data-view="artists">Artists</button>
+    </div>
+    <div class="sort-group" id="sort-group">
+      <button class="sort-btn active" data-sort="date">Date ↓</button>
+      <button class="sort-btn" data-sort="score">Score ↓</button>
+      <button class="sort-btn" data-sort="grade">Grade</button>
+    </div>
+  </div>
+  <div class="hist-filter" id="hist-filter" hidden></div>
+  <div class="history-list" id="history-list"></div>
+  <div class="history-footer">
+    <button class="btn btn-ghost" id="btn-export">Export history (JSON)</button>
+  </div>
+</div>
+
+<!-- ── Compare screen ────────────────────────────────── -->
+<div class="screen" id="scr-compare">
+  <div class="screen-header">
+    <button class="btn-back" id="back-compare">← History</button>
+    <span class="screen-header-title">Comparison</span>
+  </div>
+  <div class="compare-body" id="compare-body"></div>
+</div>
+
+<!-- ── Changelog modal ───────────────────────────────── -->
+<div class="modal-overlay" id="modal-changelog">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">What's new</span>
+      <button class="modal-close" id="close-changelog">×</button>
+    </div>
+    <div class="modal-body" id="changelog-body"></div>
+  </div>
+</div>
+
+<!-- ── Compare picker modal ──────────────────────────── -->
+<div class="modal-overlay" id="modal-compare">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Pick two albums to compare</span>
+      <button class="modal-close" id="close-compare-modal">×</button>
+    </div>
+    <div class="modal-body" id="compare-pick-list"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="btn-compare-go" disabled>Compare</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Share-card modal ──────────────────────────────── -->
+<div class="modal-overlay" id="modal-image">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Share card</span>
+      <button class="modal-close" id="close-image">×</button>
+    </div>
+    <div class="modal-body img-body">
+      <img id="card-preview" alt="Album rating card">
+    </div>
+    <div class="modal-footer img-actions">
+      <button class="btn btn-primary" id="btn-card-save">Download</button>
+      <button class="btn btn-ghost" id="btn-card-share" hidden>Share…</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Changelog ──────────────────────────────────────────
+const CHANGELOG = [
+  {
+    ver: 'v5.1',
+    date: 'Nov 2026',
+    items: [
+      'Skit option ("sk" button) — a skit is not counted in the tracklist score, best/worst track, or "Set all"',
+      'Results show how many skits were excluded',
+    ],
+  },
+  {
+    ver: 'v5.0',
+    date: 'Nov 2026',
+    items: [
+      'Album cover art in search results, rating, results and history',
+      'Optional final note under Calculate score — saved with your rating',
+      'Save as image — cover, title, score and note on a card tinted to the cover',
+      'Re-rate any album from history; tap an entry to expand its tracks',
+      'Artists view in history — average score per artist, tap to filter',
+      'Light theme toggle (◐ at the top)',
+      'Android back gesture now goes back one screen instead of closing the app',
+      'Installable app (PWA) when hosted over HTTPS — bundle included',
+      'Fix: Copy tracklist, Export, Compare and the resume banner did not respond in v4.0',
+      'Fix: history stat now shows the most common grade',
+    ],
+  },
+  {
+    ver: 'v4.0',
+    date: 'Oct 2026',
+    items: [
+      'Search history — recent album searches auto-fill on focus',
+      'Rating presets — set all tracks to a rating with one tap',
+      'Best & worst track highlighted in results',
+      'Total album runtime shown in results',
+      'History stats — average score, total rated, most common grade',
+      'Sort history by date, score, or grade',
+      'Comparison mode — pick any two saved albums to compare',
+      'Export history — download all ratings as a JSON file',
+      'Changelog — this panel',
+    ],
+  },
+  {
+    ver: 'v3.0',
+    date: 'Oct 2026',
+    items: [
+      'Save progress mid-rating — resume later from the home screen',
+      'Save completed ratings to history',
+      'History screen with delete per entry',
+      'Copy tracklist as plain text (results screen)',
+    ],
+  },
+  {
+    ver: 'v2.0',
+    date: 'Oct 2026',
+    items: [
+      'Standalone HTML — no server needed, works on Android',
+      'MusicBrainz API called directly from the browser',
+      'Artist field made optional',
+      'Mobile-first design with safe-area insets',
+    ],
+  },
+  {
+    ver: 'v1.0',
+    date: 'Oct 2026',
+    items: [
+      'Python CLI with MusicBrainz search',
+      'Rate each track 0–3, enjoyment 0–100',
+      'Final score formula: (tracklist + enjoyment) / 2',
+      'Grade scale S/A/B/C/D/F',
+    ],
+  },
+];
+
+// ── State ──────────────────────────────────────────────
+const S = { tracks: [], ratings: [], meta: {}, note: '', editingId: null, returnDepth: 0 };
+const MB = 'https://musicbrainz.org/ws/2';
+const HDRS = { 'User-Agent': 'AlbumRater/5.1 (album-rater@example.com)' };
+const W = { 0: 0, 1: 50, 2: 75, 3: 100, 4: 0 };
+const LABELS = { 0: 'Skip', 1: 'OK', 2: 'Good', 3: '🔥', 4: 'Skit' };
+const PCT = { 0: 0, 1: 33, 2: 66, 3: 100, 4: 0 };
+const SKIT = 4;   // marked by hand; excluded from the tracklist score
+let S_scores = { trackScore: 0, enjoy: 0, final: 0 };
+let resultsReady = false;   // results screen has data
+let pickerReleases = [];    // last search results
+let cmpShown = false;       // compare screen has data
+
+// ── Helpers ────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// ── Navigation: History API so the Android back gesture steps back ──
+const scrollPos = {};
+let navLock = false;
+const curScreen = () => document.querySelector('.screen.active')?.id;
+
+function show(id, restore = false) {
+  const prev = curScreen();
+  if (prev) scrollPos[prev] = window.scrollY;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+  if (id === 'scr-search') checkResumeBanner();
+  if (id === 'scr-history') buildHistoryScreen();
+  window.scrollTo(0, restore ? (scrollPos[id] || 0) : 0);
+}
+
+function screenReady(id) {
+  if (id === 'scr-picker')  return pickerReleases.length > 0;
+  if (id === 'scr-rating')  return !!S.meta.title;
+  if (id === 'scr-results') return resultsReady;
+  if (id === 'scr-compare') return cmpShown;
+  return true;
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  releaseCard();
+}
+
+// Forward navigation: one history entry per screen.
+function navTo(id, replace = false) {
+  const st = history.state || {};
+  const swap = replace || !!st.m;              // leaving a modal reuses its entry
+  closeModals();
+  try { history[swap ? 'replaceState' : 'pushState']({ s: id, d: (st.d || 0) + (swap ? 0 : 1) }, ''); } catch {}
+  show(id);
+}
+
+// Modals get their own entry too, so back closes the modal first.
+function openModal(id) {
+  const st = history.state || {};
+  try { history.pushState({ s: st.s || curScreen(), d: (st.d || 0) + 1, m: id }, ''); } catch {}
+  $(id).classList.add('open');
+}
+function dismissModal() {
+  if (history.state && history.state.m) history.back(); else closeModals();
+}
+
+function goBack(fallback = 'scr-search') {
+  if (navLock) return;
+  if ((history.state?.d || 0) > 0) {
+    navLock = true; setTimeout(() => { navLock = false; }, 350);
+    history.back();
+  } else show(fallback);
+}
+function goRoot() {
+  const d = history.state?.d || 0;
+  if (d > 0) history.go(-d); else show('scr-search');
+}
+
+window.addEventListener('popstate', e => {
+  closeModals();
+  const id = e.state?.s || 'scr-search';
+  show(screenReady(id) ? id : 'scr-search', true);
+});
+try { history.scrollRestoration = 'manual'; history.replaceState({ s: 'scr-search', d: 0 }, ''); } catch {}
+
+// ── Theme ──────────────────────────────────────────────
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = t === 'light' ? '#f5f1e6' : '#111111';
+}
+$('btn-theme').addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(t);
+  lsSet('albumrater_theme', t);
+});
+applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+function setStatus(id, msg, err = false) {
+  const el = $(id);
+  el.textContent = msg;
+  el.className = 'status-msg' + (err ? ' error' : '');
+}
+
+function loading(searchId, loaderId, on) {
+  if (searchId) $(searchId).disabled = on;
+  $(loaderId).style.display = on ? 'block' : 'none';
+}
+
+function grade(s) {
+  return s >= 90 ? 'S' : s >= 80 ? 'A' : s >= 70 ? 'B' : s >= 60 ? 'C' : s >= 50 ? 'D' : 'F';
+}
+
+function fmtMs(ms) {
+  if (!ms) return '?:??';
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function fmtRuntime(tracks) {
+  // Parse "m:ss" strings and sum
+  let total = 0;
+  let unknown = false;
+  tracks.forEach(t => {
+    if (!t.duration || t.duration === '?:??') { unknown = true; return; }
+    const [m, s] = t.duration.split(':').map(Number);
+    total += m * 60 + s;
+  });
+  if (total === 0) return '—';
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const base = h > 0
+    ? `${h}h ${m}m`
+    : `${m}m ${String(s).padStart(2,'0')}s`;
+  return base + (unknown ? '*' : '');
+}
+
+function scoreColor(s) {
+  return s >= 80 ? 'var(--accent)' : s >= 60 ? 'var(--r1)' : s >= 40 ? 'var(--sub)' : 'var(--r0)';
+}
+
+async function mbFetch(url, retries = 3) {
+  for (let i = 1; i <= retries; i++) {
+    try {
+      const r = await fetch(url, { headers: HDRS });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } catch (e) {
+      if (i === retries) throw e;
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+}
+
+// ── Cover art (Cover Art Archive) ──────────────────────
+const CAA = 'https://coverartarchive.org';
+
+function coverUrls(meta, size) {
+  const u = [];
+  if (meta?.mbid) u.push(`${CAA}/release/${meta.mbid}/front-${size}`);
+  if (meta?.rgid) u.push(`${CAA}/release-group/${meta.rgid}/front-${size}`);
+  return u;
+}
+
+// Try the release's own art first, then the release-group's.
+function loadCover(img, meta, size = 250) {
+  const urls = coverUrls(meta, size);
+  let i = 0;
+  const next = () => { if (i < urls.length) img.src = urls[i++]; };
+  img.onload  = () => img.classList.add('loaded');
+  img.onerror = next;
+  next();
+}
+
+function coverEl(meta, px = 44) {
+  const d = document.createElement('div');
+  d.className = 'cover';
+  d.style.width = d.style.height = px + 'px';
+  d.style.fontSize = Math.round(px * .45) + 'px';
+  d.textContent = ((meta && meta.title) || '?').trim().charAt(0).toUpperCase();
+  const img = document.createElement('img');
+  img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+  d.appendChild(img);
+  loadCover(img, meta || {}, px > 120 ? 500 : 250);
+  return d;
+}
+
+// ── Changelog modal ────────────────────────────────────
+function buildChangelog() {
+  const body = $('changelog-body');
+  body.innerHTML = CHANGELOG.map(v => `
+    <div class="changelog-entry">
+      <div class="changelog-ver">${esc(v.ver)} <span class="changelog-date">${esc(v.date)}</span></div>
+      <ul class="changelog-items">${v.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+}
+
+const LS_SEEN = 'albumrater_seenver';
+$('btn-open-changelog').addEventListener('click', () => {
+  buildChangelog();
+  openModal('modal-changelog');
+  lsSet(LS_SEEN, CHANGELOG[0].ver);
+  $('btn-open-changelog').classList.remove('has-new');
+});
+$('close-changelog').addEventListener('click', dismissModal);
+$('modal-changelog').addEventListener('click', e => {
+  if (e.target === $('modal-changelog')) dismissModal();
+});
+
+// ── Search history ─────────────────────────────────────
+const LS_SEARCH_HIST = 'albumrater_searchhist';
+
+function getSearchHist() { return lsGet(LS_SEARCH_HIST) || []; }
+
+function addSearchHist(artist, album) {
+  if (!album) return;
+  const entry = { artist, album };
+  const key = `${artist}|||${album}`.toLowerCase();
+  let hist = getSearchHist().filter(e => `${e.artist}|||${e.album}`.toLowerCase() !== key);
+  hist.unshift(entry);
+  lsSet(LS_SEARCH_HIST, hist.slice(0, 8));
+}
+
+function renderSearchHist() {
+  const hist = getSearchHist();
+  const list = $('search-hist-list');
+  list.innerHTML = '';
+  if (!hist.length) { list.classList.remove('open'); return; }
+  hist.forEach((e, idx) => {
+    const label = e.artist ? `${e.album}  —  ${e.artist}` : e.album;
+    const item = document.createElement('div');
+    item.className = 'sh-item';
+    item.innerHTML = `<span class="sh-text">${esc(label)}</span><button class="sh-del" data-idx="${idx}" title="Remove">×</button>`;
+    item.addEventListener('click', ev => {
+      if (ev.target.closest('.sh-del')) return;
+      $('inp-artist').value = e.artist;
+      $('inp-album').value  = e.album;
+      list.classList.remove('open');
+    });
+    list.appendChild(item);
+  });
+  list.querySelectorAll('.sh-del').forEach(btn => {
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const hist = getSearchHist();
+      hist.splice(+btn.dataset.idx, 1);
+      lsSet(LS_SEARCH_HIST, hist);
+      renderSearchHist();
+    });
+  });
+  list.classList.add('open');
+}
+
+$('inp-album').addEventListener('focus', () => {
+  if (getSearchHist().length) renderSearchHist();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-hist-wrap')) {
+    $('search-hist-list').classList.remove('open');
+  }
+});
+
+// ── Search ─────────────────────────────────────────────
+$('btn-search').addEventListener('click', doSearch);
+['inp-artist', 'inp-album'].forEach(id =>
+  $(id).addEventListener('keydown', e => e.key === 'Enter' && doSearch())
+);
+
+async function doSearch() {
+  const artist = $('inp-artist').value.trim();
+  const album  = $('inp-album').value.trim();
+  if (!album) { setStatus('status-search', 'Album name is required.', true); return; }
+
+  $('search-hist-list').classList.remove('open');
+  loading('btn-search', 'loader-search', true);
+  setStatus('status-search', 'Searching MusicBrainz…');
+
+  try {
+    const q = artist
+      ? `artist:"${encodeURIComponent(artist)}" AND release:"${encodeURIComponent(album)}"`
+      : `release:"${encodeURIComponent(album)}"`;
+    const data = await mbFetch(`${MB}/release/?query=${q}&fmt=json&limit=10`);
+    const releases = data.releases || [];
+
+    if (!releases.length) {
+      setStatus('status-search', 'No results. Check spelling and try again.', true);
+      return;
+    }
+
+    addSearchHist(artist, album);
+    pickerReleases = releases;
+    buildPicker(releases);
+    if (curScreen() === 'scr-search') navTo('scr-picker');
+    setStatus('status-search', '');
+  } catch (e) {
+    setStatus('status-search', `Search failed: ${e.message}`, true);
+  } finally {
+    loading('btn-search', 'loader-search', false);
+  }
+}
+
+// ── Picker ─────────────────────────────────────────────
+$('back-picker').addEventListener('click', () => goBack('scr-search'));
+
+function buildPicker(releases) {
+  const list = $('release-list');
+  list.innerHTML = '';
+  releases.forEach(rel => {
+    const artist = (rel['artist-credit'] || [{}])[0]?.name || 'Unknown';
+    const year   = (rel.date || '????').slice(0, 4);
+    const type   = rel['release-group']?.['primary-type'] || '—';
+    const country = rel.country || '—';
+
+    const el = document.createElement('div');
+    el.className = 'release-item';
+    el.innerHTML = `
+      <div class="rel-main">
+        <div class="rel-title">${esc(rel.title)}</div>
+        <div class="rel-artist">${esc(artist)}</div>
+      </div>
+      <div class="rel-meta">${esc(year)}<br>${esc(type)}<br>${esc(country)}</div>
+    `;
+    el.prepend(coverEl({ title: rel.title, mbid: rel.id, rgid: rel['release-group']?.id }, 48));
+    el.addEventListener('click', () => loadTracklist(rel));
+    list.appendChild(el);
+  });
+}
+
+// ── Tracklist ──────────────────────────────────────────
+$('back-rating').addEventListener('click', () => goBack('scr-search'));
+
+let loadToken = 0;
+async function loadTracklist(rel) {
+  const artist = (rel['artist-credit'] || [{}])[0]?.name || '';
+  const year   = (rel.date || '').slice(0, 4);
+  const token  = ++loadToken;
+
+  S.meta = { title: rel.title, artist, year, mbid: rel.id, rgid: rel['release-group']?.id || null };
+  S.editingId = null;
+  S.note = '';
+  resultsReady = false;
+  $('btn-save-prog').style.display = '';
+  setNote('');
+  $('inp-enjoy').value = 75;
+  setStatus('status-calc', '');
+
+  $('rating-album-name').textContent = rel.title;
+  $('rating-album-meta').textContent = `${artist}${year ? '  ·  ' + year : ''}`;
+  $('rating-cover').replaceChildren(coverEl(S.meta, 56));
+  $('track-list').innerHTML = '';
+  $('preset-bar').style.display = 'none';
+  S.tracks = [];
+  S.ratings = [];
+
+  navTo('scr-rating');
+  loading(null, 'loader-tracks', true);
+  setStatus('status-tracks', 'Loading tracklist…');
+
+  try {
+    const data   = await mbFetch(`${MB}/release/${rel.id}?inc=recordings&fmt=json`);
+    if (token !== loadToken) return;
+    const media  = data.media || [];
+    const multi  = media.length > 1;
+    const tracks = [];
+
+    media.forEach(m => {
+      (m.tracks || []).forEach(t => {
+        const ms = t.length || t.recording?.length;
+        tracks.push({
+          disc:     multi ? m.position : null,
+          position: t.position,
+          title:    t.title,
+          duration: fmtMs(ms),
+        });
+      });
+    });
+
+    if (!tracks.length) { setStatus('status-tracks', 'No tracks found.', true); return; }
+
+    S.tracks  = tracks;
+    S.ratings = new Array(tracks.length).fill(0);
+    buildTrackList(tracks);
+    $('preset-bar').style.display = '';
+    setStatus('status-tracks', '');
+  } catch (e) {
+    if (token === loadToken) setStatus('status-tracks', `Failed to load tracks: ${e.message}`, true);
+  } finally {
+    if (token === loadToken) loading(null, 'loader-tracks', false);
+  }
+}
+
+function buildTrackList(tracks) {
+  const container = $('track-list');
+  container.innerHTML = '';
+
+  tracks.forEach((t, i) => {
+    const numStr = t.disc ? `${t.disc}·${String(t.position).padStart(2,'0')}` : String(t.position).padStart(2,'0');
+    const row = document.createElement('div');
+    row.className = 'track-row';
+    row.innerHTML = `
+      <div class="t-num">${esc(numStr)}</div>
+      <div class="t-info">
+        <div class="t-title">${esc(t.title)}</div>
+        <div class="t-dur">${esc(t.duration)}</div>
+      </div>
+      <div class="rating-group" data-idx="${i}">
+        ${[0,1,2,3,4].map(v => `<button class="rb${v===0?' sel-0':''}" data-v="${v}"${v===4?' title="Skit - not counted"':''}>${v===4?'sk':v}</button>`).join('')}
+      </div>
+    `;
+    row.querySelector('.rating-group').addEventListener('click', e => {
+      const btn = e.target.closest('.rb');
+      if (!btn) return;
+      const v   = +btn.dataset.v;
+      const grp = btn.closest('.rating-group');
+      S.ratings[+grp.dataset.idx] = v;
+      grp.querySelectorAll('.rb').forEach(b => {
+        b.className = 'rb' + (b === btn ? ` sel-${v}` : '');
+      });
+    });
+    container.appendChild(row);
+  });
+}
+
+// Preset bar — set all ratings at once
+$('preset-bar').addEventListener('click', e => {
+  const btn = e.target.closest('.preset-btn');
+  if (!btn) return;
+  const v = +btn.dataset.v;
+  S.ratings = S.ratings.map(r => (r === SKIT ? r : v));   // skits keep their mark
+  applyRatingsToUI();
+});
+
+// ── Final note + rating-screen loader ──────────────────
+function syncNoteToggle() {
+  const open = !$('note-wrap').hidden;
+  $('btn-note-toggle').textContent = open
+    ? '– Hide note'
+    : ($('inp-note').value.trim() ? '✎ Note added' : '+ Add a final note');
+}
+function setNote(text) {
+  $('inp-note').value = text || '';
+  $('note-count').textContent = String((text || '').length);
+  $('note-wrap').hidden = !(text && text.trim());
+  syncNoteToggle();
+}
+$('btn-note-toggle').addEventListener('click', () => {
+  const wrap = $('note-wrap');
+  wrap.hidden = !wrap.hidden;
+  syncNoteToggle();
+  if (!wrap.hidden) $('inp-note').focus();
+});
+$('inp-note').addEventListener('input', () => {
+  $('note-count').textContent = String($('inp-note').value.length);
+});
+
+function applyRatingsToUI() {
+  const groups = $('track-list').querySelectorAll('.rating-group');
+  S.ratings.forEach((r, i) => {
+    groups[i]?.querySelectorAll('.rb').forEach(b => {
+      b.className = 'rb' + (+b.dataset.v === r ? ` sel-${r}` : '');
+    });
+  });
+}
+
+// Fill the rating screen from a saved draft or a history entry.
+function loadIntoRating({ meta, tracks, ratings, enjoy, note, editingId = null }) {
+  S.meta = meta; S.tracks = tracks; S.ratings = ratings;
+  S.note = note || ''; S.editingId = editingId;
+  resultsReady = false;
+  $('rating-album-name').textContent = meta.title;
+  $('rating-album-meta').textContent = `${meta.artist}${meta.year ? '  ·  ' + meta.year : ''}`;
+  $('rating-cover').replaceChildren(coverEl(meta, 56));
+  $('inp-enjoy').value = enjoy ?? 75;
+  setNote(S.note);
+  buildTrackList(tracks);
+  applyRatingsToUI();
+  $('preset-bar').style.display = '';
+  $('btn-save-prog').style.display = editingId ? 'none' : '';
+  setStatus('status-tracks', '');
+  setStatus('status-calc', '');
+}
+
+// ── Calculate ──────────────────────────────────────────
+$('btn-calc').addEventListener('click', () => {
+  const enjoy = parseFloat($('inp-enjoy').value);
+  if (isNaN(enjoy) || enjoy < 0 || enjoy > 100) {
+    setStatus('status-calc', 'Enjoyment must be 0–100.', true);
+    return;
+  }
+
+  const counted = S.ratings.filter(r => r !== SKIT);
+  if (!counted.length) {
+    setStatus('status-calc', 'Every track is marked as a skit. Rate at least one.', true);
+    return;
+  }
+  const trackScore = counted.reduce((sum, r) => sum + W[r], 0) / counted.length;
+  const final      = (trackScore + enjoy) / 2;
+  const counts     = [0,1,2,3,4].map(v => S.ratings.filter(r => r === v).length);
+
+  S_scores = { trackScore, enjoy, final };
+  S.note = $('inp-note').value.trim();
+  resultsReady = true;
+  setStatus('status-calc', '');
+
+  const saveBtn = $('btn-save-history');
+  saveBtn.textContent = S.editingId ? 'Update history entry' : 'Save to history';
+  saveBtn.classList.remove('saved');
+  $('btn-new').textContent = S.editingId ? 'Back to history' : 'Rate another album';
+
+  buildResults(trackScore, enjoy, final, counts);
+  navTo('scr-results');
+});
+
+// ── Results ────────────────────────────────────────────
+$('back-results').addEventListener('click', () => goBack('scr-rating'));
+$('btn-new').addEventListener('click', () => {
+  if (S.editingId) {                         // re-rating: return to the history screen
+    const d = history.state?.d ?? 0;
+    if (d > S.returnDepth) history.go(S.returnDepth - d); else show('scr-history');
+    return;
+  }
+  setStatus('status-search', '');
+  clearDraft();
+  goRoot();
+});
+
+function buildResults(trackScore, enjoy, final, counts) {
+  const g = grade(final);
+  $('res-final').textContent = `${final.toFixed(1)}`;
+  $('res-grade').textContent = g;
+  $('res-album').textContent = `${S.meta.title} — ${S.meta.artist}${S.meta.year ? '  ' + S.meta.year : ''}`;
+  $('res-cover').replaceChildren(coverEl(S.meta, 64));
+  const noteEl = $('res-note');
+  noteEl.textContent = S.note || '';
+  noteEl.hidden = !S.note;
+  $('res-track').textContent = trackScore.toFixed(1);
+  $('res-enjoy').textContent = enjoy.toFixed(1);
+
+  [0,1,2,3,4].forEach(v => $(`bd-${v}`).textContent = counts[v]);
+
+  // Runtime
+  $('res-runtime').textContent = fmtRuntime(S.tracks);
+
+  // Best / worst track
+  const rated = S.ratings.filter(r => r !== SKIT);   // skits never count as best/worst
+  const maxR = Math.max(...rated);
+  const minR = Math.min(...rated);
+  const bestIdx  = S.ratings.indexOf(maxR);
+  const worstIdx = S.ratings.lastIndexOf(minR);
+  const bestT    = S.tracks[bestIdx];
+  const worstT   = S.tracks[worstIdx];
+  $('hl-best').textContent      = bestT  ? bestT.title  : '—';
+  $('hl-best-dur').textContent  = bestT  ? `${LABELS[maxR]}  ·  ${bestT.duration}`  : '';
+  $('hl-worst').textContent     = worstT ? worstT.title : '—';
+  $('hl-worst-dur').textContent = worstT ? `${LABELS[minR]}  ·  ${worstT.duration}` : '';
+
+  requestAnimationFrame(() => setTimeout(() => {
+    $('bar-track').style.width = `${trackScore}%`;
+    $('bar-enjoy').style.width = `${enjoy}%`;
+  }, 80));
+
+  const container = $('res-tracks');
+  container.innerHTML = '';
+  S.tracks.forEach((t, i) => {
+    const r   = S.ratings[i];
+    const num = t.disc
+      ? `${t.disc}·${String(t.position).padStart(2,'0')}`
+      : String(t.position).padStart(2,'0');
+    const div = document.createElement('div');
+    div.className = 'rt-row' + (i === bestIdx ? ' rt-best' : i === worstIdx ? ' rt-worst' : '');
+    div.innerHTML = `
+      <span class="rt-num">${esc(num)}</span>
+      <span class="rt-title">${esc(t.title)}</span>
+      <div class="rt-bar-wrap"><div class="rt-bar-fill fill-${r}" style="width:${PCT[r]}%"></div></div>
+      <span class="rt-label" style="color:var(--r${r})">${LABELS[r]}</span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ── Storage keys ───────────────────────────────────────
+const LS_DRAFT   = 'albumrater_draft';
+const LS_HISTORY = 'albumrater_history';
+
+function lsGet(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+function lsDel(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+
+// ── Draft (mid-session save) ────────────────────────────
+function saveDraft() {
+  lsSet(LS_DRAFT, {
+    meta:    S.meta,
+    tracks:  S.tracks,
+    ratings: S.ratings,
+    enjoy:   $('inp-enjoy').value,
+    note:    $('inp-note').value,
+    savedAt: Date.now(),
+  });
+}
+
+function clearDraft() { lsDel(LS_DRAFT); }
+
+function checkResumeBanner() {
+  const draft = lsGet(LS_DRAFT);
+  if (!draft || !draft.tracks?.length) {
+    $('resume-banner').classList.remove('visible');
+    return;
+  }
+  const rated = draft.ratings.filter(r => r > 0).length;
+  const date  = new Date(draft.savedAt).toLocaleDateString(undefined, { month:'short', day:'numeric' });
+  $('resume-title').textContent = `Resume: ${draft.meta.title} — ${draft.meta.artist}`;
+  $('resume-sub').textContent   = `${rated}/${draft.tracks.length} rated  ·  saved ${date}`;
+  $('resume-banner').classList.add('visible');
+}
+
+function resumeDraft() {
+  const draft = lsGet(LS_DRAFT);
+  if (!draft) return;
+
+  loadIntoRating({
+    meta: draft.meta, tracks: draft.tracks, ratings: draft.ratings,
+    enjoy: draft.enjoy, note: draft.note,
+  });
+  navTo('scr-rating');
+}
+
+$('resume-banner').addEventListener('click', e => {
+  if (e.target.closest('#resume-dismiss')) return;
+  resumeDraft();
+});
+$('resume-dismiss').addEventListener('click', e => {
+  e.stopPropagation();
+  clearDraft();
+  $('resume-banner').classList.remove('visible');
+});
+
+$('btn-save-prog').addEventListener('click', () => {
+  saveDraft();
+  const btn = $('btn-save-prog');
+  btn.textContent = 'Saved!';
+  btn.classList.add('saved-prog');
+  setTimeout(() => { btn.textContent = 'Save progress'; btn.classList.remove('saved-prog'); }, 2000);
+});
+
+// ── History (completed ratings) ─────────────────────────
+function getHistory() { return lsGet(LS_HISTORY) || []; }
+
+function saveToHistory(trackScore, enjoy, final) {
+  const fields = {
+    meta:       { ...S.meta },
+    tracks:     S.tracks.map((t, i) => ({ ...t, rating: S.ratings[i] })),
+    trackScore: +trackScore.toFixed(2),
+    enjoy:      +enjoy.toFixed(2),
+    final:      +final.toFixed(2),
+    grade:      grade(final),
+    note:       S.note || '',
+  };
+  const hist = getHistory();
+  const i = S.editingId ? hist.findIndex(e => e.id === S.editingId) : -1;
+  if (i >= 0) hist[i] = { ...hist[i], ...fields, editedAt: Date.now() };   // re-rate: update in place
+  else hist.unshift({ id: Date.now(), savedAt: Date.now(), ...fields });
+  lsSet(LS_HISTORY, hist.slice(0, 100));
+}
+
+$('btn-save-history').addEventListener('click', () => {
+  const btn = $('btn-save-history');
+  if (btn.classList.contains('saved')) return;
+  saveToHistory(S_scores.trackScore, S_scores.enjoy, S_scores.final);
+  if (!S.editingId) clearDraft();
+  btn.textContent = S.editingId ? 'Updated' : 'Saved to history';
+  btn.classList.add('saved');
+});
+
+// ── History screen ──────────────────────────────────────
+let histSort = 'date';
+
+let histView = 'albums';      // 'albums' | 'artists'
+let histOpenId = null;        // expanded entry
+let histArtist = null;        // { key, name } filter
+const artistName = e => (e.meta.artist || 'Unknown').trim();
+const artistKey  = e => artistName(e).toLowerCase();
+
+$('back-history').addEventListener('click', () => goBack('scr-search'));
+$('btn-history').addEventListener('click', () => navTo('scr-history'));
+
+$('history-controls').addEventListener('click', e => {
+  const sort = e.target.closest('.sort-btn');
+  const seg  = e.target.closest('.seg-btn');
+  if (sort) {
+    histSort = sort.dataset.sort;
+    $('sort-group').querySelectorAll('.sort-btn').forEach(b => b.classList.toggle('active', b === sort));
+  } else if (seg) {
+    histView = seg.dataset.view;
+    $('history-controls').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === seg));
+  } else return;
+  buildHistoryList();
+});
+$('hist-filter').addEventListener('click', e => {
+  if (e.target.closest('button')) { histArtist = null; buildHistoryList(); }
+});
+
+function buildHistoryScreen() {
+  buildHistoryStats();
+  buildHistoryList();
+}
+
+function buildHistoryStats() {
+  const hist = getHistory();
+  const el = $('history-stats');
+  if (!hist.length) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const avg = hist.reduce((s, e) => s + e.final, 0) / hist.length;
+  const order  = ['S','A','B','C','D','F'];
+  const counts = {};
+  hist.forEach(e => { counts[e.grade] = (counts[e.grade] || 0) + 1; });
+  // most common grade; ties go to the better grade
+  const common = order.filter(g => counts[g]).sort((a, b) => counts[b] - counts[a] || order.indexOf(a) - order.indexOf(b))[0] || '—';
+  el.innerHTML = `
+    <div class="hs-cell"><div class="hs-val">${hist.length}</div><div class="hs-lbl">Rated</div></div>
+    <div class="hs-cell"><div class="hs-val">${avg.toFixed(1)}</div><div class="hs-lbl">Avg score</div></div>
+    <div class="hs-cell"><div class="hs-val">${common}</div><div class="hs-lbl">Common grade</div></div>
+  `;
+}
+
+function trackNum(t) {
+  return t.disc ? `${t.disc}·${String(t.position).padStart(2,'0')}` : String(t.position).padStart(2,'0');
+}
+
+// Expanded part of an entry: note, every track, actions. Built lazily.
+function fillDetail(item, entry) {
+  const note = entry.note ? `<div class="hi-note">${esc(entry.note)}</div>` : '';
+  const trks = entry.tracks.map(t => `
+    <div class="hi-trk">
+      <span class="hi-trk-n">${esc(trackNum(t))}</span>
+      <span class="hi-trk-t">${esc(t.title)}</span>
+      <span class="hi-trk-r" style="color:var(--r${t.rating})">${LABELS[t.rating]}</span>
+    </div>`).join('');
+  item.querySelector('.hi-detail').innerHTML = `${note}${trks}
+    <div class="hi-actions">
+      <button class="hi-btn" data-act="rerate">Re-rate</button>
+      <button class="hi-btn" data-act="image">Save as image</button>
+      <button class="hi-btn danger" data-act="delete">Delete</button>
+    </div>`;
+}
+
+function buildHistoryList() {
+  const list = $('history-list');
+  const all  = getHistory();
+  $('sort-group').hidden = histView === 'artists';
+  const flt = $('hist-filter');
+  flt.hidden = !histArtist;
+  if (histArtist) flt.innerHTML = `Artist: <button>${esc(histArtist.name)} ×</button>`;
+
+  if (!all.length) {
+    list.innerHTML = '<div class="history-empty">No ratings saved yet.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  if (histView === 'artists') { buildArtistList(all, list); return; }
+
+  let hist = histArtist ? all.filter(e => artistKey(e) === histArtist.key) : [...all];
+  const order = ['S','A','B','C','D','F'];
+  if (histSort === 'score') hist.sort((a, b) => b.final - a.final);
+  else if (histSort === 'grade') hist.sort((a, b) => order.indexOf(a.grade) - order.indexOf(b.grade) || b.final - a.final);
+
+  hist.forEach(entry => {
+    const date = new Date(entry.savedAt).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
+    const div  = document.createElement('div');
+    div.className = 'history-item' + (entry.id === histOpenId ? ' open' : '');
+    div.dataset.id = entry.id;
+    div.innerHTML = `
+      <div class="hi-row">
+        <span class="hi-cover"></span>
+        <div class="hi-info">
+          <div class="hi-title">${esc(entry.meta.title)}</div>
+          <div class="hi-sub">${esc(entry.meta.artist)}${entry.meta.year ? '  ·  ' + esc(entry.meta.year) : ''}  ·  ${esc(date)}</div>
+        </div>
+        <div class="hi-right">
+          <div class="hi-score" style="color:${scoreColor(entry.final)}">${entry.final.toFixed(1)}</div>
+          <div class="hi-grade" style="color:${scoreColor(entry.final)}">${entry.grade}</div>
+        </div>
+        <span class="hi-chev">▸</span>
+      </div>
+      <div class="hi-detail"></div>
+    `;
+    div.querySelector('.hi-cover').replaceWith(coverEl(entry.meta, 44));
+    if (entry.id === histOpenId) fillDetail(div, entry);
+    list.appendChild(div);
+  });
+}
+
+function buildArtistList(all, list) {
+  const groups = new Map();
+  all.forEach(e => {
+    const k = artistKey(e);
+    if (!groups.has(k)) groups.set(k, { key: k, name: artistName(e), items: [] });
+    groups.get(k).items.push(e);
+  });
+  [...groups.values()].map(g => ({
+    ...g,
+    avg:  g.items.reduce((s, e) => s + e.final, 0) / g.items.length,
+    best: g.items.reduce((a, b) => (b.final > a.final ? b : a)),
+  })).sort((a, b) => b.avg - a.avg).forEach(g => {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.dataset.artist = g.key;
+    div.dataset.name = g.name;
+    div.innerHTML = `
+      <div class="hi-row">
+        <span class="hi-cover"></span>
+        <div class="hi-info">
+          <div class="hi-title">${esc(g.name)}</div>
+          <div class="hi-sub">${g.items.length} album${g.items.length > 1 ? 's' : ''}  ·  best: ${esc(g.best.meta.title)} (${g.best.final.toFixed(1)})</div>
+        </div>
+        <div class="hi-right">
+          <div class="hi-score" style="color:${scoreColor(g.avg)}">${g.avg.toFixed(1)}</div>
+          <div class="hi-grade" style="color:${scoreColor(g.avg)}">${grade(g.avg)}</div>
+        </div>
+        <span class="hi-chev">▸</span>
+      </div>`;
+    div.querySelector('.hi-cover').replaceWith(coverEl(g.best.meta, 44));
+    list.appendChild(div);
+  });
+}
+
+// One delegated handler: expand, re-rate, save as image, delete (two taps)
+$('history-list').addEventListener('click', e => {
+  const item = e.target.closest('.history-item');
+  if (!item) return;
+
+  if (item.dataset.artist) {                       // artists view → filter albums
+    histArtist = { key: item.dataset.artist, name: item.dataset.name };
+    histView = 'albums';
+    $('history-controls').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === 'albums'));
+    buildHistoryList();
+    return;
+  }
+
+  const id = +item.dataset.id;
+  const entry = getHistory().find(x => x.id === id);
+  if (!entry) return;
+  const act = e.target.closest('[data-act]');
+
+  if (!act) {
+    if (!e.target.closest('.hi-row')) return;
+    const opening = !item.classList.contains('open');
+    $('history-list').querySelectorAll('.history-item.open').forEach(x => x.classList.remove('open'));
+    histOpenId = null;
+    if (opening) { fillDetail(item, entry); item.classList.add('open'); histOpenId = id; }
+    return;
+  }
+
+  if (act.dataset.act === 'rerate') {
+    S.returnDepth = history.state?.d ?? 0;
+    loadIntoRating({
+      meta: { ...entry.meta },
+      tracks: entry.tracks.map(({ rating, ...t }) => t),
+      ratings: entry.tracks.map(t => t.rating ?? 0),
+      enjoy: entry.enjoy, note: entry.note, editingId: entry.id,
+    });
+    navTo('scr-rating');
+  } else if (act.dataset.act === 'image') {
+    openCard({ meta: entry.meta, final: entry.final, grade: entry.grade, note: entry.note }, act);
+  } else if (act.dataset.act === 'delete') {
+    if (!act.classList.contains('confirm')) {
+      act.classList.add('confirm'); act.textContent = 'Tap again to delete';
+      setTimeout(() => { act.classList.remove('confirm'); act.textContent = 'Delete'; }, 2500);
+      return;
+    }
+    lsSet(LS_HISTORY, getHistory().filter(x => x.id !== id));
+    if (histOpenId === id) histOpenId = null;
+    buildHistoryScreen();
+  }
+});
+
+// ── Export history ──────────────────────────────────────
+$('btn-export').addEventListener('click', () => {
+  const hist = getHistory();
+  if (!hist.length) return;
+  const blob = new Blob([JSON.stringify(hist, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `album-ratings-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+// ── Comparison ──────────────────────────────────────────
+let cmpPicked = [];
+
+$('btn-compare-pick').addEventListener('click', () => {
+  const hist = getHistory();
+  if (hist.length < 2) return;
+  cmpPicked = [];
+  buildComparePicker(hist);
+  openModal('modal-compare');
+});
+
+$('close-compare-modal').addEventListener('click', dismissModal);
+$('modal-compare').addEventListener('click', e => {
+  if (e.target === $('modal-compare')) dismissModal();
+});
+
+function buildComparePicker(hist) {
+  const list = $('compare-pick-list');
+  list.innerHTML = '';
+  hist.forEach(entry => {
+    const item = document.createElement('div');
+    item.className = 'cmp-pick-item';
+    item.dataset.id = entry.id;
+    item.innerHTML = `
+      <div class="cmp-pick-check"></div>
+      <div class="hi-info">
+        <div class="hi-title">${esc(entry.meta.title)}</div>
+        <div class="hi-sub">${esc(entry.meta.artist)}${entry.meta.year ? '  ·  ' + esc(entry.meta.year) : ''}</div>
+      </div>
+      <div class="hi-score" style="color:${scoreColor(entry.final)};font-size:20px">${entry.final.toFixed(1)}</div>
+    `;
+    item.addEventListener('click', () => {
+      const id = +item.dataset.id;
+      if (cmpPicked.includes(id)) {
+        cmpPicked = cmpPicked.filter(x => x !== id);
+        item.classList.remove('selected');
+        item.querySelector('.cmp-pick-check').textContent = '';
+      } else if (cmpPicked.length < 2) {
+        cmpPicked.push(id);
+        item.classList.add('selected');
+        item.querySelector('.cmp-pick-check').textContent = '✓';
+      }
+      $('btn-compare-go').disabled = cmpPicked.length !== 2;
+    });
+    list.appendChild(item);
+  });
+  $('btn-compare-go').disabled = true;
+}
+
+$('btn-compare-go').addEventListener('click', () => {
+  const hist = getHistory();
+  const [a, b] = cmpPicked.map(id => hist.find(e => e.id === id));
+  if (!a || !b) return;
+  buildCompareScreen(a, b);
+  cmpShown = true;
+  navTo('scr-compare');          // also closes the picker modal
+});
+
+$('back-compare').addEventListener('click', () => goBack('scr-history'));
+
+function buildCompareScreen(a, b) {
+  const body = $('compare-body');
+
+  const w = (va, vb) => va > vb ? ['winner','',''] : vb > va ? ['','winner',''] : ['','',''];
+
+  const rows = [
+    { key: 'FINAL',     va: a.final,      vb: b.final      },
+    { key: 'TRACKLIST', va: a.trackScore, vb: b.trackScore },
+    { key: 'ENJOYMENT', va: a.enjoy,      vb: b.enjoy      },
+  ];
+
+  const header = `
+    <div class="compare-header-row">
+      <div class="cmp-hdr">
+        <div class="cmp-hdr-title">${esc(a.meta.title)}</div>
+        <div class="cmp-hdr-sub">${esc(a.meta.artist)}${a.meta.year ? '  ·  ' + a.meta.year : ''}</div>
+      </div>
+      <div class="cmp-hdr">
+        <div class="cmp-hdr-title">${esc(b.meta.title)}</div>
+        <div class="cmp-hdr-sub">${esc(b.meta.artist)}${b.meta.year ? '  ·  ' + b.meta.year : ''}</div>
+      </div>
+    </div>
+  `;
+
+  const scoreRows = rows.map(r => {
+    const [wa, wb] = w(r.va, r.vb);
+    return `
+      <div class="compare-row">
+        <div class="cmp-val ${wa}">${r.va.toFixed(1)}</div>
+        <div class="cmp-key">${r.key}</div>
+        <div class="cmp-val ${wb}">${r.vb.toFixed(1)}</div>
+      </div>
+    `;
+  }).join('');
+
+  // Rating breakdown bars
+  const breakdownRows = [0,1,2,3].map(v => {
+    const countA = a.tracks.filter(t => t.rating === v).length;
+    const countB = b.tracks.filter(t => t.rating === v).length;
+    const pctA = a.tracks.length ? (countA / a.tracks.length * 100) : 0;
+    const pctB = b.tracks.length ? (countB / b.tracks.length * 100) : 0;
+    const [wa, wb] = w(countA, countB);
+    return `
+      <div class="cmp-bar-row">
+        <div class="cmp-bar-cell">
+          <div class="cmp-bar-label">${countA} ${LABELS[v]}</div>
+          <div class="cmp-mini-bar"><div class="cmp-mini-fill ${wa?'':'dim'}" style="width:${pctA.toFixed(1)}%"></div></div>
+        </div>
+        <div class="cmp-key">${LABELS[v]}</div>
+        <div class="cmp-bar-cell">
+          <div class="cmp-bar-label right">${LABELS[v]} ${countB}</div>
+          <div class="cmp-mini-bar right"><div class="cmp-mini-fill ${wb?'':'dim'}" style="width:${pctB.toFixed(1)}%;margin-left:auto"></div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  body.innerHTML = header + scoreRows +
+    '<div class="compare-section-label">TRACK BREAKDOWN</div>' + breakdownRows;
+}
+
+// ── Share card (save as image) ──────────────────────────
+let cardUrl = null, cardFile = null;
+
+function releaseCard() {
+  if (cardUrl) { URL.revokeObjectURL(cardUrl); cardUrl = null; }
+  cardFile = null;
+}
+
+function rgb2hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h /= 6;
+  }
+  return [h, s, l];
+}
+
+// Most prominent saturated colour of the cover; null if the image can't be read (no CORS).
+function dominantColor(img) {
+  try {
+    const n = 40, k = document.createElement('canvas');
+    k.width = k.height = n;
+    const x = k.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data;
+    const bins = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+    let ar = 0, ag = 0, ab = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      ar += d[i]; ag += d[i + 1]; ab += d[i + 2];
+      const [h, s, l] = rgb2hsl(d[i], d[i + 1], d[i + 2]);
+      if (l < .08 || l > .94) continue;
+      const w = (.15 + s) * (1 - Math.abs(l - .5));
+      const bin = bins[Math.min(11, Math.floor(h * 12))];
+      bin.w += w; bin.r += d[i] * w; bin.g += d[i + 1] * w; bin.b += d[i + 2] * w;
+    }
+    const top = bins.reduce((a, b) => (b.w > a.w ? b : a));
+    if (top.w > 0) return [top.r / top.w, top.g / top.w, top.b / top.w];
+    const cnt = d.length / 4;
+    return [ar / cnt, ag / cnt, ab / cnt];
+  } catch { return null; }
+}
+
+async function loadCoverImage(meta) {
+  for (const url of coverUrls(meta, 500)) {
+    const img = await new Promise(res => {
+      const i = new Image();
+      i.crossOrigin = 'anonymous';
+      const t = setTimeout(() => res(null), 9000);
+      i.onload  = () => { clearTimeout(t); res(i); };
+      i.onerror = () => { clearTimeout(t); res(null); };
+      i.src = url;
+    });
+    if (img) return img;
+  }
+  return null;
+}
+
+function wrapText(c, text, maxW, maxLines) {
+  const words = String(text).replace(/\s+/g, ' ').trim().split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (!cur || c.measureText(t).width <= maxW) cur = t;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    let l = lines[maxLines - 1];
+    while (l.length && c.measureText(l + '…').width > maxW) l = l.slice(0, -1);
+    lines[maxLines - 1] = l.trimEnd() + '…';
+  }
+  return lines;
+}
+
+// 1080×1350 card: cover, title, artist, score + grade, optional note. No tracklist.
+async function renderCard({ meta, final, grade: g, note }) {
+  const CW = 1080, CH = 1350;
+  const SERIF = '"Instrument Serif", Georgia, serif', SANS = 'Inter, system-ui, sans-serif';
+  await Promise.all(['68px "Instrument Serif"', 'italic 40px "Instrument Serif"', '500 30px Inter']
+    .map(f => document.fonts.load(f).catch(() => {})));
+
+  let img = await loadCoverImage(meta);
+  const rgb = img ? dominantColor(img) : null;
+  if (!rgb) img = null;                       // unreadable cover → use placeholder, keep canvas untainted
+  const [h0, s0] = rgb ? rgb2hsl(...rgb) : [0.105, 0.6];
+  const H = Math.round(h0 * 360), sat = Math.min(s0, .55) * 100;
+  const tint = `hsl(${H}, ${Math.max(35, Math.min(s0 * 100, 80))}%, 70%)`;
+  const cream = '#f2eed9', soft = 'rgba(242,238,217,.62)';
+
+  const cv = document.createElement('canvas');
+  cv.width = CW; cv.height = CH;
+  const c = cv.getContext('2d');
+
+  const title = meta.title || 'Untitled';
+  c.font = `68px ${SERIF}`;
+  const tl = wrapText(c, title, CW - 160, 2);
+  const hasNote = !!note;
+  c.font = `italic 40px ${SERIF}`;
+  const nl = hasNote ? wrapText(c, `“${note}”`, CW - 200, 6) : [];
+
+  const fixed = 60 + tl.length * 76 + 10 + 46 + 56 + 190 + (hasNote ? 56 + 40 + nl.length * 54 : 0);
+  const cs = Math.max(240, Math.min(hasNote ? 480 : 600, CH - 140 - fixed));
+  let y = Math.max(70, (CH - (cs + fixed)) / 2);
+
+  // background
+  const bg = c.createLinearGradient(0, 0, 0, CH);
+  bg.addColorStop(0, `hsl(${H}, ${sat}%, 24%)`);
+  bg.addColorStop(1, `hsl(${H}, ${sat * .8}%, 9%)`);
+  c.fillStyle = bg; c.fillRect(0, 0, CW, CH);
+  const glow = c.createRadialGradient(CW / 2, y + cs / 2, 40, CW / 2, y + cs / 2, 760);
+  glow.addColorStop(0, 'rgba(255,255,255,.10)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, CW, CH);
+
+  // cover
+  const cx = (CW - cs) / 2;
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 70; c.shadowOffsetY = 26;
+  c.fillStyle = '#000'; c.fillRect(cx, y, cs, cs);
+  c.restore();
+  if (img) {
+    const m = Math.min(img.naturalWidth, img.naturalHeight);
+    c.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, cx, y, cs, cs);
+  } else {
+    c.fillStyle = `hsl(${H}, ${sat}%, 32%)`; c.fillRect(cx, y, cs, cs);
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.font = `${Math.round(cs * .45)}px ${SERIF}`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(title.trim().charAt(0).toUpperCase(), CW / 2, y + cs / 2 + 8);
+  }
+  c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 2; c.strokeRect(cx, y, cs, cs);
+  y += cs + 60;
+
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+
+  // title + artist
+  c.fillStyle = cream; c.font = `68px ${SERIF}`;
+  tl.forEach((ln, i) => c.fillText(ln, CW / 2, y + 58 + i * 76));
+  y += tl.length * 76 + 10;
+  c.fillStyle = soft; c.font = `500 32px ${SANS}`;
+  let sub = `${meta.artist || ''}${meta.year ? '  ·  ' + meta.year : ''}`.trim();
+  while (sub.length > 1 && c.measureText(sub).width > CW - 160) sub = sub.slice(0, -2) + '…';
+  c.fillText(sub, CW / 2, y + 34);
+  y += 46 + 56;
+
+  // score + grade
+  c.fillStyle = soft; c.font = `500 22px ${SANS}`;
+  if ('letterSpacing' in c) c.letterSpacing = '5px';
+  c.fillText('FINAL SCORE', CW / 2, y + 22);
+  if ('letterSpacing' in c) c.letterSpacing = '0px';
+  const base = y + 22 + 20 + 118;
+  const scoreStr = final.toFixed(1);
+  c.font = `150px ${SERIF}`;
+  const sw = c.measureText(scoreStr).width, box = 124, gap = 44;
+  const x0 = (CW - (sw + gap + box)) / 2;
+  c.textAlign = 'left'; c.fillStyle = cream;
+  c.fillText(scoreStr, x0, base);
+  const bx = x0 + sw + gap, by = base - 115;
+  c.strokeStyle = tint; c.lineWidth = 4; c.strokeRect(bx, by, box, box);
+  c.fillStyle = tint; c.textAlign = 'center'; c.font = `90px ${SERIF}`;
+  c.fillText(g, bx + box / 2, by + box / 2 + 32);
+  y += 190;
+
+  // note
+  if (hasNote) {
+    y += 56;
+    c.fillStyle = tint; c.fillRect((CW - 60) / 2, y, 60, 3);
+    c.fillStyle = 'rgba(242,238,217,.92)'; c.font = `italic 40px ${SERIF}`; c.textAlign = 'center';
+    nl.forEach((ln, i) => c.fillText(ln, CW / 2, y + 48 + i * 54));
+  }
+
+  return new Promise(res => cv.toBlob(res, 'image/png'));
+}
+
+const slug = s => String(s || '').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+
+async function openCard(data, btn) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Rendering…';
+  try {
+    const blob = await renderCard(data);
+    if (!blob) throw new Error('no image');
+    releaseCard();
+    cardUrl  = URL.createObjectURL(blob);
+    cardFile = new File([blob], `${slug(data.meta.artist)} - ${slug(data.meta.title)}.png`, { type: 'image/png' });
+    $('card-preview').src = cardUrl;
+    $('btn-card-share').hidden = !(navigator.canShare && navigator.canShare({ files: [cardFile] }));
+    openModal('modal-image');
+    btn.textContent = label;
+  } catch {
+    btn.textContent = 'Could not render';
+    setTimeout(() => { btn.textContent = label; }, 2000);
+  }
+  btn.disabled = false;
+}
+
+$('btn-image').addEventListener('click', e => {
+  if (!resultsReady) return;
+  openCard({ meta: S.meta, final: S_scores.final, grade: grade(S_scores.final), note: S.note }, e.currentTarget);
+});
+$('close-image').addEventListener('click', dismissModal);
+$('modal-image').addEventListener('click', e => { if (e.target === $('modal-image')) dismissModal(); });
+$('btn-card-save').addEventListener('click', () => {
+  if (!cardUrl || !cardFile) return;
+  const a = document.createElement('a');
+  a.href = cardUrl; a.download = cardFile.name;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+$('btn-card-share').addEventListener('click', async () => {
+  if (!cardFile) return;
+  try { await navigator.share({ files: [cardFile], title: cardFile.name.replace(/\.png$/, '') }); } catch {}
+});
+
+// ── Copy tracklist ──────────────────────────────────────
+$('btn-copy').addEventListener('click', async () => {
+  if (!S.tracks.length) return;
+  const lines = [
+    `${S.meta.title} — ${S.meta.artist}${S.meta.year ? ' (' + S.meta.year + ')' : ''}`,
+    '',
+    ...S.tracks.map(t => {
+      const num = t.disc
+        ? `${t.disc}-${String(t.position).padStart(2,'0')}`
+        : String(t.position).padStart(2,'0');
+      return `${num}. ${t.title}  [${t.duration}]`;
+    })
+  ];
+  const text = lines.join('\n');
+  const btn = $('btn-copy');
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy tracklist'; btn.classList.remove('copied'); }, 2000);
+});
+
+// ── Init ────────────────────────────────────────────────
+checkResumeBanner();
+if (lsGet(LS_SEEN) !== CHANGELOG[0].ver) $('btn-open-changelog').classList.add('has-new');
+
+// Installable PWA: only when served over http(s) next to manifest.webmanifest + sw.js
+if (/^https?:$/.test(location.protocol)) {
+  const l = document.createElement('link');
+  l.rel = 'manifest'; l.href = 'manifest.webmanifest';
+  document.head.appendChild(l);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
