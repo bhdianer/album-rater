@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#111111">
 <title>Album Rater</title>
-<script>try{if(JSON.parse(localStorage.getItem('albumrater_theme'))==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
+<script>try{var t=JSON.parse(localStorage.getItem('albumrater_theme'));if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(t&&t!=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -48,6 +48,7 @@
   --r4: #8a8470;
   --on-accent: #ffffff;
   --on-r0: #ffffff;
+  --on-r: #ffffff;
   --danger: #b04545;
 }
 html { background: var(--bg); }
@@ -928,6 +929,109 @@ textarea#inp-note::placeholder { color: var(--muted); }
   background: none; border: 1px solid var(--line); color: var(--text);
   font: 500 12px 'Inter', sans-serif; padding: 3px 8px; cursor: pointer;
 }
+
+/* ── v6: themes ──────────────────────────────────────────── */
+:root { color-scheme: dark; }
+:root[data-theme="light"], :root[data-theme="sepia"] { color-scheme: light; }
+:root[data-theme="amoled"] {
+  --bg:#000000; --surface:#0b0b0b; --line:#1d1d1d; --muted:#333333; --sub:#707070; --text:#f2eed9;
+  --accent:#c8973a; --accent-d:#a07828; --r0:#3a3a3a; --r1:#7a9e6e; --r2:#5b8fc4; --r3:#c8973a; --r4:#6a6a6a;
+}
+:root[data-theme="midnight"] {
+  --bg:#0d1220; --surface:#141b2e; --line:#222c47; --muted:#36435f; --sub:#7384a8; --text:#e6ebf7;
+  --accent:#ffb454; --accent-d:#d9953a; --r0:#3d4866; --r1:#7fb08a; --r2:#6aa6f2; --r3:#ffb454; --r4:#7384a8;
+  --on-accent:#10151f;
+}
+:root[data-theme="forest"] {
+  --bg:#0e1511; --surface:#142019; --line:#233529; --muted:#35503e; --sub:#74907d; --text:#e8efe3;
+  --accent:#e08a5b; --accent-d:#c0703f; --r0:#3b4d41; --r1:#9bb36f; --r2:#6fb0c2; --r3:#e08a5b; --r4:#74907d;
+  --on-accent:#14110e;
+}
+:root[data-theme="rose"] {
+  --bg:#170f17; --surface:#211521; --line:#35223a; --muted:#4e3555; --sub:#9a7aa1; --text:#f6e9f2;
+  --accent:#ff7eb6; --accent-d:#e0609a; --r0:#4a3550; --r1:#86c7a0; --r2:#8aa9ff; --r3:#ff7eb6; --r4:#9a7aa1;
+  --on-accent:#1a0b14;
+}
+:root[data-theme="sepia"] {
+  --bg:#f1e7d3; --surface:#e8dcc3; --line:#d6c7a8; --muted:#bba98a; --sub:#7b6c52; --text:#2b2418;
+  --accent:#8a4b1f; --accent-d:#6f3a15; --r0:#a89a80; --r1:#5f8450; --r2:#3f6f9e; --r3:#8a4b1f; --r4:#8a7c62;
+  --on-accent:#ffffff; --on-r0:#ffffff; --on-r:#ffffff; --danger:#a8423a;
+}
+.rb.sel-1, .rb.sel-2, .rb.sel-3 { color: var(--on-r, #111); }
+.rt-row.rt-best  { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.rt-row.rt-worst { background: color-mix(in srgb, var(--sub) 14%, transparent); }
+.cmp-pick-item.selected { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.cmp-pick-item.selected .cmp-pick-check { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* ── v6: settings ────────────────────────────────────────── */
+.set-section { padding: 20px 20px; border-bottom: 1px solid var(--line); }
+.set-label { font-size: 11px; color: var(--sub); letter-spacing: .06em; margin-bottom: 12px; font-weight: 500; }
+.set-note { font-size: 13px; color: var(--sub); margin-bottom: 12px; line-height: 1.5; }
+.set-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.theme-tile {
+  background: none; border: 1px solid var(--line); padding: 6px; cursor: pointer;
+  text-align: center; color: var(--sub); font: 500 12px 'Inter', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.theme-tile.active { border-color: var(--accent); color: var(--text); }
+.tp {
+  height: 44px; margin-bottom: 6px; display: flex; flex-direction: column; justify-content: center;
+  gap: 6px; padding: 0 10px; border: 1px solid rgba(128,128,128,.25);
+}
+.tp i { display: block; height: 3px; border-radius: 2px; }
+.tp i:first-child { width: 75%; }
+.tp i:last-child { width: 40%; }
+
+/* ── v6: manual album, history search, listen list ───────── */
+.manual-body { padding: 20px 20px 32px; display: flex; flex-direction: column; gap: 18px; }
+textarea#man-tracks {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 0;
+  color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.4;
+  padding: 10px 12px; width: 100%; resize: vertical; outline: none; -webkit-appearance: none;
+}
+textarea#man-tracks:focus { border-color: var(--accent); }
+textarea#man-tracks::placeholder { color: var(--muted); }
+.history-search { position: relative; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+.history-search input { padding-right: 40px; }
+.hs-clear {
+  position: absolute; right: 26px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--sub); font-size: 20px; cursor: pointer; padding: 4px 8px;
+}
+.hs-clear[hidden] { display: none; }
+.listen-add { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.listen-status { padding: 0 20px; }
+.lis-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.lis-rate { flex: none; min-width: 0; padding: 8px 14px; }
+.lis-del { background: none; border: none; color: var(--sub); font-size: 18px; cursor: pointer; padding: 4px 8px; }
+.lis-del.confirm { color: var(--danger); font-size: 12px; font-weight: 500; }
+.rel-later {
+  align-self: flex-start; margin-top: 6px; background: none; border: 1px solid var(--line);
+  color: var(--sub); font: 500 11px 'Inter', sans-serif; padding: 3px 8px; cursor: pointer;
+}
+.rel-later.on { border-color: var(--accent); color: var(--accent); }
+.rel-foot { padding: 14px 20px; text-align: center; }
+.search-footer { flex-wrap: wrap; gap: 2px 18px; }
+
+/* ── v6: stats ───────────────────────────────────────────── */
+.st-sec { padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.st-title { font-size: 11px; color: var(--sub); letter-spacing: .06em; font-weight: 500; margin-bottom: 12px; }
+.st-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 8px; }
+.st-cell .v { font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1.1; color: var(--text); }
+.st-cell .l { font-size: 10px; color: var(--sub); margin-top: 2px; }
+.st-bar-row { display: grid; grid-template-columns: 76px 1fr 46px; align-items: center; gap: 10px; padding: 4px 0; font-size: 12px; }
+.st-bar-row .lab { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-bar { height: 6px; background: var(--line); }
+.st-fill { height: 6px; background: var(--accent); }
+.st-val { text-align: right; color: var(--text); }
+.st-stack { display: flex; height: 10px; background: var(--line); margin-bottom: 8px; }
+.st-stack span { display: block; height: 10px; }
+.st-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--sub); }
+.st-list-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.st-list-row .t { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-list-row .t small { display: block; color: var(--sub); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.st-list-row .s { font-family: 'Instrument Serif', serif; font-size: 20px; }
+.st-note { font-size: 13px; color: var(--sub); line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -937,7 +1041,7 @@ textarea#inp-note::placeholder { color: var(--muted); }
   <div class="wordmark-row">
     <div class="wordmark">Album Rater</div>
     <div class="wordmark-actions">
-      <button class="btn-changelog" id="btn-theme" aria-label="Toggle light/dark theme">◐</button>
+      <button class="btn-changelog" id="btn-settings" aria-label="Settings">⚙</button>
       <button class="btn-changelog" id="btn-open-changelog">What's new<span class="changelog-dot"></span></button>
     </div>
   </div>
@@ -969,6 +1073,8 @@ textarea#inp-note::placeholder { color: var(--muted); }
 
   <div class="search-footer">
     <button class="btn-text" id="btn-history">View history</button>
+    <button class="btn-text" id="btn-listen">Listen list</button>
+    <button class="btn-text" id="btn-manual">Add manually</button>
   </div>
 </div>
 
@@ -1097,6 +1203,7 @@ textarea#inp-note::placeholder { color: var(--muted); }
     <button class="btn-back" id="back-history">← Back</button>
     <span class="screen-header-title">Rating history</span>
     <div class="screen-header-right">
+      <button class="btn-text" id="btn-stats" style="font-size:12px">Stats</button>
       <button class="btn-text" id="btn-compare-pick" style="font-size:12px">Compare</button>
     </div>
   </div>
@@ -1113,10 +1220,11 @@ textarea#inp-note::placeholder { color: var(--muted); }
     </div>
   </div>
   <div class="hist-filter" id="hist-filter" hidden></div>
-  <div class="history-list" id="history-list"></div>
-  <div class="history-footer">
-    <button class="btn btn-ghost" id="btn-export">Export history (JSON)</button>
+  <div class="history-search">
+    <input type="text" id="inp-hsearch" placeholder="Search albums, artists, notes…" autocomplete="off">
+    <button class="hs-clear" id="btn-hsearch-clear" aria-label="Clear search" hidden>×</button>
   </div>
+  <div class="history-list" id="history-list"></div>
 </div>
 
 <!-- ── Compare screen ────────────────────────────────── -->
@@ -1126,6 +1234,86 @@ textarea#inp-note::placeholder { color: var(--muted); }
     <span class="screen-header-title">Comparison</span>
   </div>
   <div class="compare-body" id="compare-body"></div>
+</div>
+
+<!-- ── Manual album screen ───────────────────────────── -->
+<div class="screen" id="scr-manual">
+  <div class="screen-header">
+    <button class="btn-back" id="back-manual">← Back</button>
+    <span class="screen-header-title">Add album manually</span>
+  </div>
+  <div class="manual-body">
+    <div class="field">
+      <div class="field-label">Album</div>
+      <input type="text" id="man-title" placeholder="Album title" autocomplete="off">
+    </div>
+    <div class="field">
+      <div class="field-label">Artist <span>(optional)</span></div>
+      <input type="text" id="man-artist" placeholder="Artist" autocomplete="off">
+    </div>
+    <div class="field">
+      <div class="field-label">Year <span>(optional)</span></div>
+      <input type="text" id="man-year" placeholder="2024" inputmode="numeric" maxlength="4" autocomplete="off">
+    </div>
+    <div class="field">
+      <div class="field-label">Tracks <span>(one per line, optional “- 3:45” at the end)</span></div>
+      <textarea id="man-tracks" rows="10" placeholder="Paste or type the tracklist…"></textarea>
+      <div class="note-count" id="man-count">0 tracks</div>
+    </div>
+    <button class="btn btn-primary" id="btn-man-go">Start rating</button>
+    <div class="status-msg" id="status-manual"></div>
+  </div>
+</div>
+
+<!-- ── Listen list screen ────────────────────────────── -->
+<div class="screen" id="scr-listen">
+  <div class="screen-header">
+    <button class="btn-back" id="back-listen">← Back</button>
+    <span class="screen-header-title">Listen list</span>
+  </div>
+  <div class="listen-add">
+    <input type="text" id="lis-album" placeholder="Album" autocomplete="off">
+    <input type="text" id="lis-artist" placeholder="Artist (optional)" autocomplete="off">
+    <button class="btn btn-primary" id="btn-lis-add">Add to list</button>
+  </div>
+  <div class="loader" id="loader-listen"></div>
+  <div class="status-msg listen-status" id="status-listen"></div>
+  <div class="history-list" id="listen-list"></div>
+</div>
+
+<!-- ── Stats screen ──────────────────────────────────── -->
+<div class="screen" id="scr-stats">
+  <div class="screen-header">
+    <button class="btn-back" id="back-stats">← History</button>
+    <span class="screen-header-title">Stats</span>
+  </div>
+  <div id="stats-body"></div>
+</div>
+
+<!-- ── Settings screen ───────────────────────────────── -->
+<div class="screen" id="scr-settings">
+  <div class="screen-header">
+    <button class="btn-back" id="back-settings">← Back</button>
+    <span class="screen-header-title">Settings</span>
+  </div>
+  <div class="set-section">
+    <div class="set-label">THEME</div>
+    <div class="theme-grid" id="theme-grid"></div>
+  </div>
+  <div class="set-section">
+    <div class="set-label">YOUR DATA</div>
+    <div class="set-note" id="data-summary"></div>
+    <div class="set-row">
+      <button class="btn btn-ghost" id="btn-export">Export backup</button>
+      <button class="btn btn-ghost" id="btn-import">Import backup</button>
+    </div>
+    <input type="file" id="file-import" accept="application/json,.json" hidden>
+    <div class="status-msg" id="status-data"></div>
+  </div>
+  <div class="set-section">
+    <div class="set-label">ABOUT</div>
+    <div class="set-note" id="about-ver"></div>
+  </div>
 </div>
 
 <!-- ── Changelog modal ───────────────────────────────── -->
@@ -1173,6 +1361,20 @@ textarea#inp-note::placeholder { color: var(--muted); }
 <script>
 // ── Changelog ──────────────────────────────────────────
 const CHANGELOG = [
+  {
+    ver: 'v6.0',
+    date: 'Nov 2026',
+    items: [
+      'Settings (⚙ at the top): pick a theme, back up and restore your data',
+      '7 themes — Dark, Light, AMOLED, Midnight, Forest, Rose, Sepia — plus Auto',
+      'Import backup: restore or merge a backup file (old exports still work)',
+      'History no longer stops at 100 albums; a warning shows if browser storage gets full',
+      'Add albums manually: type or paste a tracklist when MusicBrainz does not have it',
+      'Search box on the history screen (albums, artists, notes)',
+      'Listen list: save albums to rate later; rating one removes it from the list',
+      'Stats screen: grades, track ratings, top albums, artists, decades, monthly activity',
+    ],
+  },
   {
     ver: 'v5.1',
     date: 'Nov 2026',
@@ -1247,7 +1449,7 @@ const CHANGELOG = [
 // ── State ──────────────────────────────────────────────
 const S = { tracks: [], ratings: [], meta: {}, note: '', editingId: null, returnDepth: 0 };
 const MB = 'https://musicbrainz.org/ws/2';
-const HDRS = { 'User-Agent': 'AlbumRater/5.1 (album-rater@example.com)' };
+const HDRS = { 'User-Agent': 'AlbumRater/6.0 (album-rater@example.com)' };
 const W = { 0: 0, 1: 50, 2: 75, 3: 100, 4: 0 };
 const LABELS = { 0: 'Skip', 1: 'OK', 2: 'Good', 3: '🔥', 4: 'Skit' };
 const PCT = { 0: 0, 1: 33, 2: 66, 3: 100, 4: 0 };
@@ -1271,8 +1473,11 @@ function show(id, restore = false) {
   if (prev) scrollPos[prev] = window.scrollY;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $(id).classList.add('active');
-  if (id === 'scr-search') checkResumeBanner();
+  if (id === 'scr-search') { checkResumeBanner(); updateListenCount(); }
   if (id === 'scr-history') buildHistoryScreen();
+  if (id === 'scr-listen') buildListen();
+  if (id === 'scr-stats') buildStats();
+  if (id === 'scr-settings') refreshSettings();
   window.scrollTo(0, restore ? (scrollPos[id] || 0) : 0);
 }
 
@@ -1328,17 +1533,46 @@ window.addEventListener('popstate', e => {
 try { history.scrollRestoration = 'manual'; history.replaceState({ s: 'scr-search', d: 0 }, ''); } catch {}
 
 // ── Theme ──────────────────────────────────────────────
-function applyTheme(t) {
-  document.documentElement.dataset.theme = t;
+const THEMES = [
+  { id: 'dark',     name: 'Dark',     bg: '#111111', fg: '#f2eed9', ac: '#c8973a' },
+  { id: 'light',    name: 'Light',    bg: '#f5f1e6', fg: '#1f1d17', ac: '#9c6d12' },
+  { id: 'amoled',   name: 'AMOLED',   bg: '#000000', fg: '#f2eed9', ac: '#c8973a' },
+  { id: 'midnight', name: 'Midnight', bg: '#0d1220', fg: '#e6ebf7', ac: '#ffb454' },
+  { id: 'forest',   name: 'Forest',   bg: '#0e1511', fg: '#e8efe3', ac: '#e08a5b' },
+  { id: 'rose',     name: 'Rose',     bg: '#170f17', fg: '#f6e9f2', ac: '#ff7eb6' },
+  { id: 'sepia',    name: 'Sepia',    bg: '#f1e7d3', fg: '#2b2418', ac: '#8a4b1f' },
+];
+let themePref = 'dark';
+const lightQuery = matchMedia('(prefers-color-scheme: light)');
+
+function applyTheme(pref) {
+  themePref = (pref === 'auto' || THEMES.some(t => t.id === pref)) ? pref : 'dark';
+  const id = themePref === 'auto' ? (lightQuery.matches ? 'light' : 'dark') : themePref;
+  document.documentElement.dataset.theme = id;
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = t === 'light' ? '#f5f1e6' : '#111111';
+  const t = THEMES.find(x => x.id === id);
+  if (m && t) m.content = t.bg;
+  document.querySelectorAll('.theme-tile').forEach(b => b.classList.toggle('active', b.dataset.id === themePref));
 }
-$('btn-theme').addEventListener('click', () => {
-  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  applyTheme(t);
-  lsSet('albumrater_theme', t);
-});
-applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+lightQuery.addEventListener?.('change', () => { if (themePref === 'auto') applyTheme('auto'); });
+
+function buildThemeTiles() {
+  const grid = $('theme-grid');
+  grid.innerHTML = '';
+  [...THEMES, { id: 'auto', name: 'Auto', auto: true }].forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'theme-tile';
+    b.dataset.id = t.id;
+    const bg = t.auto ? 'linear-gradient(90deg,#111111 50%,#f5f1e6 50%)' : t.bg;
+    const fg = t.auto ? '#8a8a8a' : t.fg, ac = t.auto ? '#c8973a' : t.ac;
+    b.innerHTML = `<div class="tp" style="background:${bg}"><i style="background:${fg}"></i><i style="background:${ac}"></i></div>${t.name}`;
+    b.addEventListener('click', () => { applyTheme(t.id); lsSet('albumrater_theme', t.id); });
+    grid.appendChild(b);
+  });
+  applyTheme(themePref);
+}
+applyTheme(lsGet('albumrater_theme') || 'dark');
+buildThemeTiles();
 
 function setStatus(id, msg, err = false) {
   const el = $(id);
@@ -1512,14 +1746,18 @@ $('btn-search').addEventListener('click', doSearch);
   $(id).addEventListener('keydown', e => e.key === 'Enter' && doSearch())
 );
 
-async function doSearch() {
-  const artist = $('inp-artist').value.trim();
-  const album  = $('inp-album').value.trim();
-  if (!album) { setStatus('status-search', 'Album name is required.', true); return; }
+function doSearch() {
+  return runSearch($('inp-artist').value.trim(), $('inp-album').value.trim(),
+    { status: 'status-search', loader: 'loader-search', btn: 'btn-search' });
+}
+
+// Shared by the search screen and the listen list ("Rate" on a text-only entry).
+async function runSearch(artist, album, ui) {
+  if (!album) { setStatus(ui.status, 'Album name is required.', true); return; }
 
   $('search-hist-list').classList.remove('open');
-  loading('btn-search', 'loader-search', true);
-  setStatus('status-search', 'Searching MusicBrainz…');
+  loading(ui.btn, ui.loader, true);
+  setStatus(ui.status, 'Searching MusicBrainz…');
 
   try {
     const q = artist
@@ -1529,19 +1767,19 @@ async function doSearch() {
     const releases = data.releases || [];
 
     if (!releases.length) {
-      setStatus('status-search', 'No results. Check spelling and try again.', true);
+      setStatus(ui.status, 'No results. Check spelling, or add it manually.', true);
       return;
     }
 
     addSearchHist(artist, album);
     pickerReleases = releases;
     buildPicker(releases);
-    if (curScreen() === 'scr-search') navTo('scr-picker');
-    setStatus('status-search', '');
+    if (['scr-search', 'scr-listen'].includes(curScreen())) navTo('scr-picker');
+    setStatus(ui.status, '');
   } catch (e) {
-    setStatus('status-search', `Search failed: ${e.message}`, true);
+    setStatus(ui.status, `Search failed: ${e.message}`, true);
   } finally {
-    loading('btn-search', 'loader-search', false);
+    loading(ui.btn, ui.loader, false);
   }
 }
 
@@ -1567,9 +1805,31 @@ function buildPicker(releases) {
       <div class="rel-meta">${esc(year)}<br>${esc(type)}<br>${esc(country)}</div>
     `;
     el.prepend(coverEl({ title: rel.title, mbid: rel.id, rgid: rel['release-group']?.id }, 48));
+
+    const later = document.createElement('button');
+    later.className = 'rel-later';
+    const isSaved = () => getListen().some(x => x.mbid === rel.id);
+    const syncLater = () => {
+      later.classList.toggle('on', isSaved());
+      later.textContent = isSaved() ? '✓ Saved for later' : '+ Listen later';
+    };
+    later.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (isSaved()) removeListen(x => x.mbid === rel.id);
+      else addListen({ title: rel.title, artist, year: (rel.date || '').slice(0, 4), mbid: rel.id, rgid: rel['release-group']?.id || null });
+      syncLater();
+    });
+    syncLater();
+    el.querySelector('.rel-main').appendChild(later);
+
     el.addEventListener('click', () => loadTracklist(rel));
     list.appendChild(el);
   });
+  const foot = document.createElement('div');
+  foot.className = 'rel-foot';
+  foot.innerHTML = '<button class="btn-text">Not here? Add it manually</button>';
+  foot.querySelector('button').addEventListener('click', () => openManual());
+  list.appendChild(foot);
 }
 
 // ── Tracklist ──────────────────────────────────────────
@@ -1827,12 +2087,13 @@ function buildResults(trackScore, enjoy, final, counts) {
 // ── Storage keys ───────────────────────────────────────
 const LS_DRAFT   = 'albumrater_draft';
 const LS_HISTORY = 'albumrater_history';
+const LS_LISTEN  = 'albumrater_listen';
 
 function lsGet(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
-function lsSet(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+function lsSet(key, val) {      // returns false when the browser refuses (storage full / blocked)
+  try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; }
 }
 function lsDel(key) {
   try { localStorage.removeItem(key); } catch {}
@@ -1911,15 +2172,22 @@ function saveToHistory(trackScore, enjoy, final) {
   const i = S.editingId ? hist.findIndex(e => e.id === S.editingId) : -1;
   if (i >= 0) hist[i] = { ...hist[i], ...fields, editedAt: Date.now() };   // re-rate: update in place
   else hist.unshift({ id: Date.now(), savedAt: Date.now(), ...fields });
-  lsSet(LS_HISTORY, hist.slice(0, 100));
+  return lsSet(LS_HISTORY, hist);          // no cap: history keeps every album
 }
 
 $('btn-save-history').addEventListener('click', () => {
   const btn = $('btn-save-history');
   if (btn.classList.contains('saved')) return;
-  saveToHistory(S_scores.trackScore, S_scores.enjoy, S_scores.final);
-  if (!S.editingId) clearDraft();
-  btn.textContent = S.editingId ? 'Updated' : 'Saved to history';
+  if (!saveToHistory(S_scores.trackScore, S_scores.enjoy, S_scores.final)) {
+    btn.textContent = 'Storage full — export a backup in Settings';
+    return;
+  }
+  let extra = '';
+  if (!S.editingId) {
+    clearDraft();
+    if (removeListenMatching(S.meta)) extra = ' · removed from listen list';
+  }
+  btn.textContent = (S.editingId ? 'Updated' : 'Saved to history') + extra;
   btn.classList.add('saved');
 });
 
@@ -2010,7 +2278,8 @@ function buildHistoryList() {
   list.innerHTML = '';
   if (histView === 'artists') { buildArtistList(all, list); return; }
 
-  let hist = histArtist ? all.filter(e => artistKey(e) === histArtist.key) : [...all];
+  let hist = (histArtist ? all.filter(e => artistKey(e) === histArtist.key) : [...all]).filter(matchesQuery);
+  if (!hist.length) { list.innerHTML = '<div class="history-empty">No albums match.</div>'; return; }
   const order = ['S','A','B','C','D','F'];
   if (histSort === 'score') hist.sort((a, b) => b.final - a.final);
   else if (histSort === 'grade') hist.sort((a, b) => order.indexOf(a.grade) - order.indexOf(b.grade) || b.final - a.final);
@@ -2048,7 +2317,7 @@ function buildArtistList(all, list) {
     if (!groups.has(k)) groups.set(k, { key: k, name: artistName(e), items: [] });
     groups.get(k).items.push(e);
   });
-  [...groups.values()].map(g => ({
+  [...groups.values()].filter(g => !histQuery || g.name.toLowerCase().includes(histQuery)).map(g => ({
     ...g,
     avg:  g.items.reduce((s, e) => s + e.final, 0) / g.items.length,
     best: g.items.reduce((a, b) => (b.final > a.final ? b : a)),
@@ -2125,20 +2394,378 @@ $('history-list').addEventListener('click', e => {
   }
 });
 
-// ── Export history ──────────────────────────────────────
-$('btn-export').addEventListener('click', () => {
-  const hist = getHistory();
-  if (!hist.length) return;
-  const blob = new Blob([JSON.stringify(hist, null, 2)], { type: 'application/json' });
+// ── Listen list data ────────────────────────────────────
+function getListen() { return lsGet(LS_LISTEN) || []; }
+const listenKey = e => e.mbid
+  ? 'mb:' + e.mbid
+  : `t:${(e.title || '').toLowerCase().trim()}|${(e.artist || '').toLowerCase().trim()}`;
+
+function addListen(item) {
+  const list = getListen();
+  if (list.some(x => listenKey(x) === listenKey(item))) return false;
+  list.unshift({ id: `${Date.now()}${Math.floor(Math.random() * 1000)}`, addedAt: Date.now(), ...item });
+  return lsSet(LS_LISTEN, list);
+}
+function removeListen(pred) {
+  const list = getListen(), left = list.filter(x => !pred(x));
+  if (left.length === list.length) return false;
+  lsSet(LS_LISTEN, left);
+  return true;
+}
+// After rating an album, drop it from the listen list (matches by MusicBrainz id or title+artist).
+function removeListenMatching(meta) {
+  const m = meta || {};
+  const byId = listenKey(m), byText = listenKey({ title: m.title, artist: m.artist });
+  return removeListen(x => listenKey(x) === byId || listenKey(x) === byText);
+}
+
+// ── Backup: export / import ─────────────────────────────
+function exportData() {
+  const hist = getHistory(), listen = getListen();
+  if (!hist.length && !listen.length) { setStatus('status-data', 'Nothing to export yet.', true); return; }
+  const data = { app: 'albumrater', version: 2, exportedAt: new Date().toISOString(), history: hist, listen };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  a.href     = url;
-  a.download = `album-ratings-${new Date().toISOString().slice(0,10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  a.href = url;
+  a.download = `album-rater-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setStatus('status-data', `Exported ${hist.length} album${hist.length === 1 ? '' : 's'} and ${listen.length} listen-list item${listen.length === 1 ? '' : 's'}.`);
+}
+
+// Imported files are untrusted: rebuild every entry from known fields only.
+const str = (v, n = 200) => String(v ?? '').slice(0, n);
+const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
+const clamp100 = v => Math.min(100, Math.max(0, num(v)));
+const safeId = v => { const s = String(v ?? ''); return /^[A-Za-z0-9-]{1,60}$/.test(s) ? s : null; };
+
+function cleanEntry(e) {
+  if (!e || typeof e !== 'object' || !e.meta || !Array.isArray(e.tracks) || !Number.isFinite(+e.final)) return null;
+  const tracks = e.tracks.slice(0, 300).map((t, i) => ({
+    disc: t.disc == null ? null : num(t.disc, null),
+    position: num(t.position, i + 1),
+    title: str(t.title),
+    duration: str(t.duration, 10) || '?:??',
+    rating: Math.min(4, Math.max(0, Math.round(num(t.rating)))),
+  }));
+  if (!tracks.length) return null;
+  const final = clamp100(e.final);
+  return {
+    id: num(e.id, Date.now()),
+    savedAt: num(e.savedAt, Date.now()),
+    ...(e.editedAt ? { editedAt: num(e.editedAt) } : {}),
+    meta: {
+      title: str(e.meta.title), artist: str(e.meta.artist), year: str(e.meta.year, 4),
+      mbid: safeId(e.meta.mbid), rgid: safeId(e.meta.rgid), ...(e.meta.manual ? { manual: true } : {}),
+    },
+    tracks,
+    trackScore: clamp100(e.trackScore),
+    enjoy: clamp100(e.enjoy),
+    final,
+    grade: grade(final),
+    note: str(e.note, 500),
+  };
+}
+function cleanListen(x) {
+  if (!x || typeof x !== 'object' || !x.title) return null;
+  return {
+    id: str(x.id, 40) || `${Date.now()}${Math.floor(Math.random() * 1000)}`,
+    addedAt: num(x.addedAt, Date.now()),
+    title: str(x.title), artist: str(x.artist), year: str(x.year, 4),
+    mbid: safeId(x.mbid), rgid: safeId(x.rgid),
+  };
+}
+
+async function importData(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); }
+  catch { setStatus('status-data', 'That file is not valid JSON.', true); return; }
+  const rawHist   = Array.isArray(data) ? data : data?.history;          // v1 exports were a bare array
+  const rawListen = Array.isArray(data) ? [] : (data?.listen || []);
+  if (!Array.isArray(rawHist) || !Array.isArray(rawListen)) {
+    setStatus('status-data', 'This does not look like an Album Rater backup.', true);
+    return;
+  }
+
+  const hist = getHistory(), ids = new Set(hist.map(e => e.id));
+  let added = 0, dupes = 0, bad = 0;
+  rawHist.forEach(raw => {
+    const e = cleanEntry(raw);
+    if (!e) bad++;
+    else if (ids.has(e.id)) dupes++;
+    else { hist.push(e); ids.add(e.id); added++; }
+  });
+  hist.sort((a, b) => b.savedAt - a.savedAt);
+
+  const listen = getListen(), keys = new Set(listen.map(listenKey));
+  let addedL = 0;
+  rawListen.forEach(raw => {
+    const x = cleanListen(raw);
+    if (x && !keys.has(listenKey(x))) { listen.push(x); keys.add(listenKey(x)); addedL++; }
+  });
+
+  if (!lsSet(LS_HISTORY, hist) || !lsSet(LS_LISTEN, listen)) {
+    setStatus('status-data', 'Browser storage is full — the import may be incomplete.', true);
+    return;
+  }
+  refreshSettings();
+  setStatus('status-data',
+    `Imported ${added} album${added === 1 ? '' : 's'}` +
+    (addedL ? ` and ${addedL} listen-list item${addedL === 1 ? '' : 's'}` : '') +
+    (dupes ? ` · ${dupes} already here` : '') + (bad ? ` · ${bad} skipped (invalid)` : '') + '.');
+}
+
+// ── Settings screen ─────────────────────────────────────
+function storageChars() {
+  let n = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      n += k.length + (localStorage.getItem(k) || '').length;
+    }
+  } catch {}
+  return n;
+}
+function refreshSettings() {
+  const h = getHistory().length, l = getListen().length;
+  const chars = storageChars(), pct = Math.round(chars / 50000);        // of ~5 million characters
+  $('data-summary').textContent =
+    `${h} album${h === 1 ? '' : 's'} rated · ${l} on your listen list · about ${Math.max(1, Math.round(chars / 1024))} KB used (${pct}% of the browser's ~5 MB limit).` +
+    (pct >= 80 ? ' Nearly full — export a backup.' : '');
+  $('about-ver').textContent = `Album Rater ${CHANGELOG[0].ver}. Your data lives only in this browser, so export a backup now and then.`;
+}
+$('btn-settings').addEventListener('click', () => { setStatus('status-data', ''); navTo('scr-settings'); });
+$('back-settings').addEventListener('click', () => goBack('scr-search'));
+$('btn-export').addEventListener('click', exportData);
+$('btn-import').addEventListener('click', () => $('file-import').click());
+$('file-import').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) await importData(f);
 });
+
+// ── Manual album ────────────────────────────────────────
+function parseTracks(text) {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 200).map((raw, i) => {
+    let line = raw, dur = '?:??';
+    const m = line.match(/\s*[-–—(\[]?\s*(\d{1,3}:\d{2})\s*[)\]]?\s*$/);       // trailing "- 3:45", "(3:45)", "3:45"
+    if (m && m.index > 0) { dur = m[1]; line = line.slice(0, m.index).trim(); }
+    line = line.replace(/^(?:track\s*)?\d{1,3}\s*[.)\-–—:]\s+/i, '').replace(/^0\d\s+/, '').trim();   // "1. ", "01 - ", "01 "
+    return { disc: null, position: i + 1, title: line || `Track ${i + 1}`, duration: dur };
+  });
+}
+function updateManualCount() {
+  const n = parseTracks($('man-tracks').value).length;
+  $('man-count').textContent = `${n} track${n === 1 ? '' : 's'}`;
+}
+function openManual() {
+  if (!$('man-title').value.trim())  $('man-title').value  = $('inp-album').value.trim();
+  if (!$('man-artist').value.trim()) $('man-artist').value = $('inp-artist').value.trim();
+  setStatus('status-manual', '');
+  navTo('scr-manual');
+}
+$('btn-manual').addEventListener('click', openManual);
+$('back-manual').addEventListener('click', () => goBack('scr-search'));
+$('man-tracks').addEventListener('input', updateManualCount);
+$('btn-man-go').addEventListener('click', () => {
+  const title  = $('man-title').value.trim();
+  const tracks = parseTracks($('man-tracks').value);
+  if (!title)         { setStatus('status-manual', 'Album title is required.', true); return; }
+  if (!tracks.length) { setStatus('status-manual', 'Add at least one track.', true); return; }
+  loadToken++;                                   // cancel any MusicBrainz tracklist still loading
+  loading(null, 'loader-tracks', false);
+  const meta = {
+    title, artist: $('man-artist').value.trim() || 'Unknown artist',
+    year: $('man-year').value.replace(/\D/g, '').slice(0, 4), mbid: null, rgid: null, manual: true,
+  };
+  loadIntoRating({ meta, tracks, ratings: tracks.map(() => 0), enjoy: 75, note: '' });
+  navTo('scr-rating');
+});
+
+// ── Listen list screen ──────────────────────────────────
+function updateListenCount() {
+  const n = getListen().length;
+  $('btn-listen').textContent = n ? `Listen list (${n})` : 'Listen list';
+}
+function buildListen() {
+  const list = $('listen-list');
+  const items = getListen();
+  list.innerHTML = '';
+  if (!items.length) {
+    list.innerHTML = '<div class="history-empty">Nothing saved yet.<br>Add an album above, or tap “+ Listen later” on a search result.</div>';
+    return;
+  }
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.dataset.id = item.id;
+    div.innerHTML = `
+      <div class="hi-row" style="cursor:default">
+        <span class="hi-cover"></span>
+        <div class="hi-info">
+          <div class="hi-title">${esc(item.title)}</div>
+          <div class="hi-sub">${esc(item.artist || 'Unknown artist')}${item.year ? '  ·  ' + esc(item.year) : ''}</div>
+        </div>
+        <div class="lis-actions">
+          <button class="hi-btn lis-rate" data-act="rate">Rate</button>
+          <button class="lis-del" data-act="del" aria-label="Remove">×</button>
+        </div>
+      </div>`;
+    div.querySelector('.hi-cover').replaceWith(coverEl(item, 44));
+    list.appendChild(div);
+  });
+}
+function addFromForm() {
+  const title = $('lis-album').value.trim(), artist = $('lis-artist').value.trim();
+  if (!title) { setStatus('status-listen', 'Album name is required.', true); return; }
+  if (!addListen({ title, artist, year: '', mbid: null, rgid: null })) {
+    setStatus('status-listen', 'Already on your list.', true);
+    return;
+  }
+  $('lis-album').value = ''; $('lis-artist').value = '';
+  setStatus('status-listen', 'Added.');
+  buildListen();
+}
+$('btn-lis-add').addEventListener('click', addFromForm);
+['lis-album', 'lis-artist'].forEach(id => $(id).addEventListener('keydown', e => e.key === 'Enter' && addFromForm()));
+$('btn-listen').addEventListener('click', () => { setStatus('status-listen', ''); navTo('scr-listen'); });
+$('back-listen').addEventListener('click', () => goBack('scr-search'));
+$('listen-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]'), row = e.target.closest('.history-item');
+  if (!btn || !row) return;
+  const item = getListen().find(x => String(x.id) === row.dataset.id);
+  if (!item) return;
+  if (btn.dataset.act === 'del') {
+    if (!btn.classList.contains('confirm')) {          // two taps to remove
+      btn.classList.add('confirm'); btn.textContent = 'Remove?';
+      setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = '×'; }, 2500);
+      return;
+    }
+    removeListen(x => x.id === item.id);
+    buildListen();
+    return;
+  }
+  if (item.mbid) {            // saved from a search result: go straight to its tracklist
+    loadTracklist({ id: item.mbid, title: item.title, date: item.year || '',
+      'artist-credit': [{ name: item.artist }], 'release-group': { id: item.rgid } });
+  } else {                    // typed in by hand: search MusicBrainz for it
+    runSearch(item.artist, item.title, { status: 'status-listen', loader: 'loader-listen', btn: null });
+  }
+});
+
+// ── History search box ──────────────────────────────────
+let histQuery = '';
+const matchesQuery = e => !histQuery ||
+  `${e.meta.title} ${e.meta.artist} ${e.meta.year || ''} ${e.note || ''}`.toLowerCase().includes(histQuery);
+$('inp-hsearch').addEventListener('input', e => {
+  histQuery = e.target.value.trim().toLowerCase();
+  $('btn-hsearch-clear').hidden = !e.target.value;
+  buildHistoryList();
+});
+$('btn-hsearch-clear').addEventListener('click', () => {
+  $('inp-hsearch').value = ''; histQuery = ''; $('btn-hsearch-clear').hidden = true;
+  buildHistoryList();
+  $('inp-hsearch').focus();
+});
+
+// ── Stats screen ────────────────────────────────────────
+const durSecs = d => { const m = /^(\d+):(\d{2})$/.exec(d || ''); return m ? +m[1] * 60 + +m[2] : 0; };
+const fmtHours = sec => {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h ? `${h}h ${m}m` : `${m}m`;
+};
+const barRow = (label, text, pct) => `
+  <div class="st-bar-row"><span class="lab">${esc(label)}</span>
+    <div class="st-bar"><div class="st-fill" style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></div></div>
+    <span class="st-val">${esc(text)}</span></div>`;
+
+function buildStats() {
+  const body = $('stats-body');
+  const hist = getHistory();
+  if (!hist.length) {
+    body.innerHTML = '<div class="history-empty">Rate and save a few albums to see your stats.</div>';
+    return;
+  }
+  const n = hist.length;
+  const finals = hist.map(e => e.final).sort((a, b) => a - b);
+  const avg = finals.reduce((s, v) => s + v, 0) / n;
+  const median = n % 2 ? finals[(n - 1) / 2] : (finals[n / 2 - 1] + finals[n / 2]) / 2;
+  const byScore = [...hist].sort((a, b) => b.final - a.final);
+  const allTracks = hist.flatMap(e => e.tracks);
+  const counted = allTracks.filter(t => t.rating !== SKIT);
+  const skits = allTracks.length - counted.length;
+  const secs = allTracks.reduce((s, t) => s + durSecs(t.duration), 0);
+  const avgTrack = hist.reduce((s, e) => s + e.trackScore, 0) / n;
+  const avgEnjoy = hist.reduce((s, e) => s + e.enjoy, 0) / n;
+  const gap = avgEnjoy - avgTrack;
+
+  const sec  = (title, inner) => `<div class="st-sec"><div class="st-title">${title}</div>${inner}</div>`;
+  const cell = (v, l) => `<div class="st-cell"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const parts = [];
+
+  parts.push(sec('OVERVIEW', `<div class="st-grid">${cell(n, 'Albums')}${cell(counted.length, 'Tracks rated')}${cell(fmtHours(secs), 'Listening time')}${cell(avg.toFixed(1), 'Average')}${cell(median.toFixed(1), 'Median')}${cell(skits, 'Skits excluded')}</div>`));
+
+  const order = ['S', 'A', 'B', 'C', 'D', 'F'];
+  const gc = Object.fromEntries(order.map(g => [g, hist.filter(e => e.grade === g).length]));
+  const gmax = Math.max(...Object.values(gc));
+  parts.push(sec('GRADES', order.map(g => barRow(g, String(gc[g]), gmax ? gc[g] / gmax * 100 : 0)).join('')));
+
+  const rc = [0, 1, 2, 3].map(v => counted.filter(t => t.rating === v).length);
+  const rt = rc.reduce((s, v) => s + v, 0) || 1;
+  parts.push(sec('HOW YOU RATE TRACKS',
+    `<div class="st-stack">${rc.map((c, v) => `<span style="width:${(c / rt * 100).toFixed(1)}%;background:var(--r${v})"></span>`).join('')}</div>
+     <div class="st-legend">${rc.map((c, v) => `<span style="color:var(--r${v})">${LABELS[v]} ${Math.round(c / rt * 100)}%</span>`).join('')}</div>`));
+
+  const gapTxt = Math.abs(gap) < 1
+    ? 'Your overall enjoyment matches what your track ratings add up to.'
+    : `You enjoy albums about ${Math.abs(gap).toFixed(0)} points ${gap > 0 ? 'more' : 'less'} than their tracklists add up to.`;
+  parts.push(sec('TRACKLIST VS ENJOYMENT',
+    barRow('Tracklist', avgTrack.toFixed(1), avgTrack) + barRow('Enjoyment', avgEnjoy.toFixed(1), avgEnjoy) +
+    `<div class="st-note" style="margin-top:8px">${gapTxt}</div>`));
+
+  const row = e => `<div class="st-list-row"><div class="t">${esc(e.meta.title)}<small>${esc(e.meta.artist)}${e.meta.year ? ' · ' + esc(e.meta.year) : ''}</small></div><div class="s" style="color:${scoreColor(e.final)}">${e.final.toFixed(1)}</div></div>`;
+  parts.push(sec('TOP ALBUMS', byScore.slice(0, 5).map(row).join('')));
+  if (n > 5) parts.push(sec('LOWEST ALBUMS', byScore.slice(-3).reverse().map(row).join('')));
+
+  const ag = new Map();
+  hist.forEach(e => {
+    const k = artistKey(e);
+    if (!ag.has(k)) ag.set(k, { name: artistName(e), n: 0, sum: 0 });
+    const g = ag.get(k); g.n++; g.sum += e.final;
+  });
+  const arts = [...ag.values()].sort((a, b) => b.n - a.n || b.sum / b.n - a.sum / a.n).slice(0, 5);
+  parts.push(sec('MOST RATED ARTISTS', arts.map(g =>
+    `<div class="st-list-row"><div class="t">${esc(g.name)}<small>${g.n} album${g.n === 1 ? '' : 's'}</small></div><div class="s" style="color:${scoreColor(g.sum / g.n)}">${(g.sum / g.n).toFixed(1)}</div></div>`).join('')));
+
+  const dec = new Map();
+  hist.forEach(e => {
+    const y = parseInt(e.meta.year, 10);
+    if (y > 1900) {
+      const d = Math.floor(y / 10) * 10, g = dec.get(d) || { n: 0, sum: 0 };
+      g.n++; g.sum += e.final; dec.set(d, g);
+    }
+  });
+  if (dec.size) parts.push(sec('BY DECADE',
+    [...dec.entries()].sort((a, b) => a[0] - b[0]).map(([d, g]) => barRow(`${d}s (${g.n})`, (g.sum / g.n).toFixed(1), g.sum / g.n)).join('') +
+    '<div class="st-note" style="margin-top:6px">Average score by release decade.</div>'));
+
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i);
+    months.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString(undefined, { month: 'short' }), n: 0 });
+  }
+  hist.forEach(e => {
+    const d = new Date(e.savedAt), m = months.find(x => x.key === `${d.getFullYear()}-${d.getMonth()}`);
+    if (m) m.n++;
+  });
+  const mmax = Math.max(1, ...months.map(m => m.n));
+  parts.push(sec('ALBUMS RATED PER MONTH', months.map(m => barRow(m.label, String(m.n), m.n / mmax * 100)).join('')));
+
+  body.innerHTML = parts.join('');
+}
+$('btn-stats').addEventListener('click', () => navTo('scr-stats'));
+$('back-stats').addEventListener('click', () => goBack('scr-history'));
 
 // ── Comparison ──────────────────────────────────────────
 let cmpPicked = [];
