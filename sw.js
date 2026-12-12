@@ -1,5 +1,5 @@
 // Album Rater service worker. Bump CACHE when you ship a new version.
-const CACHE = 'albumrater-v6.0';
+const CACHE = 'albumrater-v6.1';
 const SHELL = ['./album_rater.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

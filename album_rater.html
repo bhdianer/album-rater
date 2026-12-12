@@ -521,33 +521,22 @@ input::placeholder { color: var(--muted); }
 .btn-copy:active { opacity: .7; }
 .btn-copy.copied { border-color: var(--accent); color: var(--accent); }
 
-/* ── Resume banner ──────────────────────────────────────── */
-.resume-banner {
-  display: none;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  padding: 14px 16px;
-  margin-bottom: 20px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: border-color .15s;
-}
-.resume-banner:active { border-color: var(--accent-d); }
+/* ── In-progress drafts ───────────────────────────────── */
+.resume-banner { display: none; margin-bottom: 20px; }
 .resume-banner.visible { display: block; }
-.resume-title { font-size: 13px; font-weight: 500; color: var(--text); }
-.resume-sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
-.resume-dismiss {
-  float: right;
-  font-size: 16px;
-  color: var(--sub);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0 0 0 12px;
-  line-height: 1;
-  -webkit-tap-highlight-color: transparent;
+.drafts-head { font-size: 11px; letter-spacing: .06em; color: var(--sub); font-weight: 500; margin-bottom: 8px; }
+.draft-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  padding: 12px 14px; margin-bottom: 8px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: border-color .15s;
 }
+.draft-item:active { border-color: var(--accent-d); }
+.draft-main { flex: 1; min-width: 0; }
+.resume-title { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resume-sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.draft-del { background: none; border: none; color: var(--sub); font-size: 18px; cursor: pointer; padding: 4px 8px; flex-shrink: 0; }
+.draft-del.confirm { color: var(--danger); font-size: 12px; font-weight: 500; }
 
 /* ── Search screen footer row ───────────────────────────── */
 .search-footer {
@@ -1003,6 +992,25 @@ textarea#man-tracks::placeholder { color: var(--muted); }
 .listen-status { padding: 0 20px; }
 .lis-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
 .lis-rate { flex: none; min-width: 0; padding: 8px 14px; }
+.lis-play { flex: none; min-width: 0; padding: 8px 11px; text-decoration: none; text-align: center; }
+.listen-link { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent); text-decoration: none; letter-spacing: .02em; }
+.dup-banner {
+  margin-top: 12px; padding: 10px 12px; border: 1px solid var(--accent-d); border-left-width: 3px;
+  font-size: 12.5px; line-height: 1.45; color: var(--sub);
+  display: flex; gap: 10px; align-items: center; justify-content: space-between;
+}
+.dup-banner[hidden] { display: none; }
+.dup-banner b { color: var(--text); font-weight: 500; }
+.dup-banner .hi-btn { flex: none; min-width: 0; padding: 8px 12px; white-space: nowrap; }
+.hi-tl { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.hi-tl-h { font-size: 11px; letter-spacing: .06em; color: var(--sub); font-weight: 500; margin-bottom: 6px; }
+.hi-tl-row { display: flex; gap: 10px; font-size: 12.5px; padding: 3px 0; color: var(--sub); }
+.hi-tl-row .d { flex: 1; }
+.hi-tl-row .v { color: var(--text); min-width: 74px; text-align: right; }
+.hi-tl-row .dl { min-width: 48px; text-align: right; }
+.hi-tl-row .dl.up { color: var(--r2); }
+.hi-tl-row .dl.down { color: var(--danger); }
+.hi-tl-row.cur .d, .hi-tl-row.cur .v { color: var(--text); font-weight: 500; }
 .lis-del { background: none; border: none; color: var(--sub); font-size: 18px; cursor: pointer; padding: 4px 8px; }
 .lis-del.confirm { color: var(--danger); font-size: 12px; font-weight: 500; }
 .rel-later {
@@ -1048,9 +1056,8 @@ textarea#man-tracks::placeholder { color: var(--muted); }
   <h1 class="headline">Rate what you<br><i>actually</i> hear.</h1>
 
   <div class="resume-banner" id="resume-banner">
-    <button class="resume-dismiss" id="resume-dismiss" title="Dismiss">×</button>
-    <div class="resume-title" id="resume-title"></div>
-    <div class="resume-sub" id="resume-sub"></div>
+    <div class="drafts-head">IN PROGRESS</div>
+    <div id="drafts-list"></div>
   </div>
 
   <div class="field-group">
@@ -1102,6 +1109,8 @@ textarea#man-tracks::placeholder { color: var(--muted); }
     </div>
     <div class="loader" id="loader-tracks"></div>
     <div class="status-msg" id="status-tracks"></div>
+    <a class="listen-link" id="rating-listen" target="_blank" rel="noopener noreferrer" hidden></a>
+    <div class="dup-banner" id="dup-banner" hidden></div>
   </div>
   <div class="preset-bar" id="preset-bar">
     <span class="preset-label">Set all:</span>
@@ -1301,6 +1310,11 @@ textarea#man-tracks::placeholder { color: var(--muted); }
     <div class="theme-grid" id="theme-grid"></div>
   </div>
   <div class="set-section">
+    <div class="set-label">LISTEN WITH</div>
+    <div class="set-note">The ▶ button on an album opens a search for it here.</div>
+    <div class="seg" id="service-seg"></div>
+  </div>
+  <div class="set-section">
     <div class="set-label">YOUR DATA</div>
     <div class="set-note" id="data-summary"></div>
     <div class="set-row">
@@ -1361,6 +1375,17 @@ textarea#man-tracks::placeholder { color: var(--muted); }
 <script>
 // ── Changelog ──────────────────────────────────────────
 const CHANGELOG = [
+  {
+    ver: 'v6.1',
+    date: 'Dec 2026',
+    items: [
+      'Several albums in progress at once: "Save progress" no longer overwrites another album, and the home screen lists them all',
+      'Re-rating keeps your earlier scores — open an album in History to see how your score changed',
+      'Warning when an album is already in your history, with a one-tap "Re-rate it"',
+      '▶ button opens the album on Spotify, Deezer or YouTube Music (pick one in Settings)',
+      'Backups now include albums in progress',
+    ],
+  },
   {
     ver: 'v6.0',
     date: 'Nov 2026',
@@ -1447,9 +1472,9 @@ const CHANGELOG = [
 ];
 
 // ── State ──────────────────────────────────────────────
-const S = { tracks: [], ratings: [], meta: {}, note: '', editingId: null, returnDepth: 0 };
+const S = { tracks: [], ratings: [], meta: {}, note: '', editingId: null, viaSearch: false, rerateOf: null, returnDepth: 0 };
 const MB = 'https://musicbrainz.org/ws/2';
-const HDRS = { 'User-Agent': 'AlbumRater/6.0 (album-rater@example.com)' };
+const HDRS = { 'User-Agent': 'AlbumRater/6.1 (album-rater@example.com)' };
 const W = { 0: 0, 1: 50, 2: 75, 3: 100, 4: 0 };
 const LABELS = { 0: 'Skip', 1: 'OK', 2: 'Good', 3: '🔥', 4: 'Skit' };
 const PCT = { 0: 0, 1: 33, 2: 66, 3: 100, 4: 0 };
@@ -1842,7 +1867,9 @@ async function loadTracklist(rel) {
   const token  = ++loadToken;
 
   S.meta = { title: rel.title, artist, year, mbid: rel.id, rgid: rel['release-group']?.id || null };
-  S.editingId = null;
+  S.editingId = null; S.viaSearch = false; S.rerateOf = null;
+  setListenLink($('rating-listen'), S.meta);
+  updateDupBanner();
   S.note = '';
   resultsReady = false;
   $('btn-save-prog').style.display = '';
@@ -1885,9 +1912,12 @@ async function loadTracklist(rel) {
 
     S.tracks  = tracks;
     S.ratings = new Array(tracks.length).fill(0);
+    const dr = draftFor(S.meta, tracks.length);          // saved progress for this album? pick it up
+    if (dr) { S.ratings = dr.ratings.slice(); $('inp-enjoy').value = dr.enjoy ?? 75; S.note = dr.note || ''; setNote(S.note); }
     buildTrackList(tracks);
+    if (dr) applyRatingsToUI();
     $('preset-bar').style.display = '';
-    setStatus('status-tracks', '');
+    setStatus('status-tracks', dr ? 'Picked up your saved progress.' : '');
   } catch (e) {
     if (token === loadToken) setStatus('status-tracks', `Failed to load tracks: ${e.message}`, true);
   } finally {
@@ -1971,8 +2001,9 @@ function applyRatingsToUI() {
 // Fill the rating screen from a saved draft or a history entry.
 function loadIntoRating({ meta, tracks, ratings, enjoy, note, editingId = null }) {
   S.meta = meta; S.tracks = tracks; S.ratings = ratings;
-  S.note = note || ''; S.editingId = editingId;
+  S.note = note || ''; S.editingId = editingId; S.viaSearch = false; S.rerateOf = null;
   resultsReady = false;
+  setListenLink($('rating-listen'), meta);
   $('rating-album-name').textContent = meta.title;
   $('rating-album-meta').textContent = `${meta.artist}${meta.year ? '  ·  ' + meta.year : ''}`;
   $('rating-cover').replaceChildren(coverEl(meta, 56));
@@ -1984,6 +2015,7 @@ function loadIntoRating({ meta, tracks, ratings, enjoy, note, editingId = null }
   $('btn-save-prog').style.display = editingId ? 'none' : '';
   setStatus('status-tracks', '');
   setStatus('status-calc', '');
+  updateDupBanner();
 }
 
 // ── Calculate ──────────────────────────────────────────
@@ -2011,7 +2043,7 @@ $('btn-calc').addEventListener('click', () => {
   const saveBtn = $('btn-save-history');
   saveBtn.textContent = S.editingId ? 'Update history entry' : 'Save to history';
   saveBtn.classList.remove('saved');
-  $('btn-new').textContent = S.editingId ? 'Back to history' : 'Rate another album';
+  $('btn-new').textContent = (S.editingId && !S.viaSearch) ? 'Back to history' : 'Rate another album';
 
   buildResults(trackScore, enjoy, final, counts);
   navTo('scr-results');
@@ -2020,13 +2052,13 @@ $('btn-calc').addEventListener('click', () => {
 // ── Results ────────────────────────────────────────────
 $('back-results').addEventListener('click', () => goBack('scr-rating'));
 $('btn-new').addEventListener('click', () => {
-  if (S.editingId) {                         // re-rating: return to the history screen
+  if (S.editingId && !S.viaSearch) {         // re-rating from History: return to the history screen
     const d = history.state?.d ?? 0;
     if (d > S.returnDepth) history.go(S.returnDepth - d); else show('scr-history');
     return;
   }
   setStatus('status-search', '');
-  clearDraft();
+  clearDraft(S.meta);
   goRoot();
 });
 
@@ -2088,6 +2120,8 @@ function buildResults(trackScore, enjoy, final, counts) {
 const LS_DRAFT   = 'albumrater_draft';
 const LS_HISTORY = 'albumrater_history';
 const LS_LISTEN  = 'albumrater_listen';
+const LS_DRAFTS  = 'albumrater_drafts';
+const LS_SERVICE = 'albumrater_service';
 
 function lsGet(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -2099,37 +2133,69 @@ function lsDel(key) {
   try { localStorage.removeItem(key); } catch {}
 }
 
-// ── Draft (mid-session save) ────────────────────────────
+// ── Drafts (several albums in progress) ────────────────
+const draftKey = m => listenKey({ mbid: m.mbid, title: m.title, artist: m.artist });
+
+function getDrafts() {
+  let d = lsGet(LS_DRAFTS);
+  const old = lsGet(LS_DRAFT);              // v6.0 and earlier kept a single draft: move it over
+  if (old && old.meta && Array.isArray(old.tracks)) {
+    d = Array.isArray(d) ? d : [];
+    const k = draftKey(old.meta);
+    if (!d.some(x => x.key === k)) d.push({ key: k, ...old });
+    if (lsSet(LS_DRAFTS, d)) lsDel(LS_DRAFT);
+  }
+  return (Array.isArray(d) ? d : []).filter(x => x && x.meta && Array.isArray(x.tracks) && x.tracks.length && Array.isArray(x.ratings));
+}
+function draftFor(meta, nTracks) {
+  const key = draftKey(meta);
+  const d = getDrafts().find(x => x.key === key);
+  return d && d.tracks.length === nTracks && d.ratings.length === nTracks ? d : null;
+}
 function saveDraft() {
-  lsSet(LS_DRAFT, {
-    meta:    S.meta,
-    tracks:  S.tracks,
-    ratings: S.ratings,
-    enjoy:   $('inp-enjoy').value,
-    note:    $('inp-note').value,
-    savedAt: Date.now(),
+  const key = draftKey(S.meta);
+  const d = getDrafts().filter(x => x.key !== key);
+  d.unshift({
+    key, meta: S.meta, tracks: S.tracks, ratings: S.ratings,
+    enjoy: $('inp-enjoy').value, note: $('inp-note').value, savedAt: Date.now(),
+  });
+  return lsSet(LS_DRAFTS, d);
+}
+function clearDraft(meta) {                  // removes only this album's draft
+  if (!meta || !meta.title) return;
+  const key = draftKey(meta), d = getDrafts(), left = d.filter(x => x.key !== key);
+  if (left.length !== d.length) lsSet(LS_DRAFTS, left);
+}
+
+function checkResumeBanner() {
+  const drafts = getDrafts();
+  $('resume-banner').classList.toggle('visible', drafts.length > 0);
+  const list = $('drafts-list');
+  list.replaceChildren();
+  drafts.forEach(d => {
+    const rated = d.ratings.filter(r => r > 0).length;
+    const date  = new Date(d.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const row = document.createElement('div');
+    row.className = 'draft-item';
+    row.dataset.key = d.key;
+    const main = document.createElement('div'); main.className = 'draft-main';
+    const t = document.createElement('div'); t.className = 'resume-title';
+    t.textContent = `${d.meta.title} — ${d.meta.artist}`;
+    const sub = document.createElement('div'); sub.className = 'resume-sub';
+    sub.textContent = `${rated}/${d.tracks.length} rated  ·  saved ${date}`;
+    main.append(t, sub);
+    const del = document.createElement('button');
+    del.className = 'draft-del'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete draft');
+    row.append(main, del);
+    list.appendChild(row);
   });
 }
 
-function clearDraft() { lsDel(LS_DRAFT); }
-
-function checkResumeBanner() {
-  const draft = lsGet(LS_DRAFT);
-  if (!draft || !draft.tracks?.length) {
-    $('resume-banner').classList.remove('visible');
-    return;
-  }
-  const rated = draft.ratings.filter(r => r > 0).length;
-  const date  = new Date(draft.savedAt).toLocaleDateString(undefined, { month:'short', day:'numeric' });
-  $('resume-title').textContent = `Resume: ${draft.meta.title} — ${draft.meta.artist}`;
-  $('resume-sub').textContent   = `${rated}/${draft.tracks.length} rated  ·  saved ${date}`;
-  $('resume-banner').classList.add('visible');
-}
-
-function resumeDraft() {
-  const draft = lsGet(LS_DRAFT);
+function resumeDraft(key) {
+  const draft = getDrafts().find(x => x.key === key);
   if (!draft) return;
-
+  loadToken++;                               // cancel any tracklist still loading
+  loading(null, 'loader-tracks', false);
   loadIntoRating({
     meta: draft.meta, tracks: draft.tracks, ratings: draft.ratings,
     enjoy: draft.enjoy, note: draft.note,
@@ -2137,23 +2203,109 @@ function resumeDraft() {
   navTo('scr-rating');
 }
 
-$('resume-banner').addEventListener('click', e => {
-  if (e.target.closest('#resume-dismiss')) return;
-  resumeDraft();
-});
-$('resume-dismiss').addEventListener('click', e => {
-  e.stopPropagation();
-  clearDraft();
-  $('resume-banner').classList.remove('visible');
+$('drafts-list').addEventListener('click', e => {
+  const row = e.target.closest('.draft-item');
+  if (!row) return;
+  const del = e.target.closest('.draft-del');
+  if (!del) { resumeDraft(row.dataset.key); return; }
+  if (!del.classList.contains('confirm')) {            // two taps to delete
+    del.classList.add('confirm'); del.textContent = 'Delete?';
+    setTimeout(() => { del.classList.remove('confirm'); del.textContent = '×'; }, 2500);
+    return;
+  }
+  lsSet(LS_DRAFTS, getDrafts().filter(x => x.key !== row.dataset.key));
+  checkResumeBanner();
 });
 
 $('btn-save-prog').addEventListener('click', () => {
-  saveDraft();
+  const ok = saveDraft();
   const btn = $('btn-save-prog');
-  btn.textContent = 'Saved!';
-  btn.classList.add('saved-prog');
-  setTimeout(() => { btn.textContent = 'Save progress'; btn.classList.remove('saved-prog'); }, 2000);
+  btn.textContent = ok ? 'Saved!' : 'Storage full — export a backup in Settings';
+  btn.classList.toggle('saved-prog', ok);
+  setTimeout(() => { btn.textContent = 'Save progress'; btn.classList.remove('saved-prog'); }, ok ? 2000 : 3500);
 });
+
+// ── Duplicate warning ───────────────────────────────────
+function findDuplicate(m) {
+  if (!m || !m.title) return null;
+  const k = listenKey({ title: m.title, artist: m.artist });
+  return getHistory().find(e =>
+    (m.mbid && e.meta.mbid === m.mbid) || (m.rgid && e.meta.rgid === m.rgid) ||
+    listenKey({ title: e.meta.title, artist: e.meta.artist }) === k) || null;
+}
+const fmtDate = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+function updateDupBanner() {
+  const el = $('dup-banner');
+  el.replaceChildren();
+  const box = (html, btn) => {
+    const t = document.createElement('div'); t.innerHTML = html; el.appendChild(t);
+    if (btn) { const b = document.createElement('button'); b.className = 'hi-btn'; b.dataset.act = 'rerate-dup'; b.textContent = btn; el.appendChild(b); }
+    el.hidden = false;
+  };
+  if (S.rerateOf) {
+    const o = S.rerateOf;
+    box(`Re-rating your earlier score: <b>${o.final.toFixed(1)} · ${esc(o.grade)}</b> (${esc(fmtDate(o.at))}). Saving updates that entry and keeps the old score in its timeline.`);
+    return;
+  }
+  const dup = !S.editingId && findDuplicate(S.meta);
+  if (!dup) { el.hidden = true; return; }
+  box(`Already in your history: <b>${dup.final.toFixed(1)} · ${esc(dup.grade)}</b> (${esc(fmtDate(dup.editedAt || dup.savedAt))}).`, 'Re-rate it');
+}
+$('dup-banner').addEventListener('click', e => {
+  if (!e.target.closest('[data-act="rerate-dup"]')) return;
+  const dup = findDuplicate(S.meta);
+  if (!dup) return;
+  const untouched = S.ratings.every(r => r === 0);
+  if (untouched && dup.tracks.length === S.tracks.length) {      // start from the earlier ratings
+    S.ratings = dup.tracks.map(t => t.rating ?? 0);
+    applyRatingsToUI();
+    $('inp-enjoy').value = dup.enjoy;
+    S.note = dup.note || ''; setNote(S.note);
+  }
+  S.editingId = dup.id; S.viaSearch = true;
+  S.rerateOf = { final: dup.final, grade: dup.grade, at: dup.editedAt || dup.savedAt };
+  $('btn-save-prog').style.display = 'none';
+  updateDupBanner();
+});
+
+// ── Listening service (▶ button) ────────────────────────
+const SERVICES = {
+  spotify: { name: 'Spotify',       url: q => `https://open.spotify.com/search/${q}` },
+  deezer:  { name: 'Deezer',        url: q => `https://www.deezer.com/search/${q}` },
+  ytmusic: { name: 'YouTube Music', url: q => `https://music.youtube.com/search?q=${q}` },
+};
+let service = 'spotify';
+try { const v = localStorage.getItem(LS_SERVICE); if (SERVICES[v]) service = v; } catch {}
+function listenUrl(m) {
+  const artist = m.artist && m.artist !== 'Unknown artist' ? m.artist + ' ' : '';
+  return SERVICES[service].url(encodeURIComponent(artist + (m.title || '')));
+}
+function setListenLink(a, meta) {
+  if (!meta || !meta.title) { a.hidden = true; return; }
+  a.href = listenUrl(meta);
+  a.textContent = `▶ Listen on ${SERVICES[service].name}`;
+  a.hidden = false;
+}
+function buildServiceSeg() {
+  const seg = $('service-seg');
+  seg.replaceChildren();
+  Object.entries(SERVICES).forEach(([id, sv]) => {
+    const b = document.createElement('button');
+    b.className = 'seg-btn' + (id === service ? ' active' : '');
+    b.dataset.id = id; b.textContent = sv.name;
+    seg.appendChild(b);
+  });
+}
+$('service-seg').addEventListener('click', e => {
+  const b = e.target.closest('.seg-btn');
+  if (!b) return;
+  service = b.dataset.id;
+  try { localStorage.setItem(LS_SERVICE, service); } catch {}
+  buildServiceSeg();
+  if (S.meta.title) setListenLink($('rating-listen'), S.meta);
+});
+buildServiceSeg();
 
 // ── History (completed ratings) ─────────────────────────
 function getHistory() { return lsGet(LS_HISTORY) || []; }
@@ -2170,24 +2322,39 @@ function saveToHistory(trackScore, enjoy, final) {
   };
   const hist = getHistory();
   const i = S.editingId ? hist.findIndex(e => e.id === S.editingId) : -1;
-  if (i >= 0) hist[i] = { ...hist[i], ...fields, editedAt: Date.now() };   // re-rate: update in place
-  else hist.unshift({ id: Date.now(), savedAt: Date.now(), ...fields });
-  return lsSet(LS_HISTORY, hist);          // no cap: history keeps every album
+  if (i >= 0) {                              // re-rate: update in place, keep the old score as an earlier listen
+    const old = hist[i], now = Date.now();
+    const changed = old.final !== fields.final || (old.note || '') !== fields.note ||
+      old.tracks.length !== fields.tracks.length || old.tracks.some((t, j) => t.rating !== fields.tracks[j].rating);
+    const prev = old.prev ? [...old.prev] : [];
+    // a fix within 10 minutes of the last save is a correction, not a new listen
+    if (changed && now - (old.editedAt || old.savedAt) > 10 * 60 * 1000) {
+      prev.push({ at: old.editedAt || old.savedAt, final: old.final, trackScore: old.trackScore, enjoy: old.enjoy,
+                  grade: old.grade, note: old.note || '', ratings: old.tracks.map(t => t.rating) });
+    }
+    hist[i] = { ...old, ...fields, ...(prev.length ? { prev } : {}), editedAt: now };
+  } else hist.unshift({ id: Date.now(), savedAt: Date.now(), ...fields });
+  const ok = lsSet(LS_HISTORY, hist);        // no cap: history keeps every album
+  if (ok && i < 0) { S.editingId = hist[0].id; S.viaSearch = true; }   // later edits update this entry, not add a copy
+  return ok;
 }
 
 $('btn-save-history').addEventListener('click', () => {
   const btn = $('btn-save-history');
   if (btn.classList.contains('saved')) return;
+  const isUpdate = !!S.editingId, fromHistory = isUpdate && !S.viaSearch;
   if (!saveToHistory(S_scores.trackScore, S_scores.enjoy, S_scores.final)) {
     btn.textContent = 'Storage full — export a backup in Settings';
     return;
   }
   let extra = '';
-  if (!S.editingId) {
-    clearDraft();
+  if (!fromHistory) {
+    clearDraft(S.meta);
     if (removeListenMatching(S.meta)) extra = ' · removed from listen list';
   }
-  btn.textContent = (S.editingId ? 'Updated' : 'Saved to history') + extra;
+  S.rerateOf = null;
+  updateDupBanner();
+  btn.textContent = (isUpdate ? 'Updated' : 'Saved to history') + extra;
   btn.classList.add('saved');
 });
 
@@ -2255,8 +2422,20 @@ function fillDetail(item, entry) {
       <span class="hi-trk-t">${esc(t.title)}</span>
       <span class="hi-trk-r" style="color:var(--r${t.rating})">${LABELS[t.rating]}</span>
     </div>`).join('');
-  item.querySelector('.hi-detail').innerHTML = `${note}${trks}
+  let tl = '';
+  if (entry.prev?.length) {
+    const pts = [...entry.prev.map(p => ({ at: p.at, final: p.final, grade: p.grade })),
+                 { at: entry.editedAt || entry.savedAt, final: entry.final, grade: entry.grade, cur: true }];
+    tl = `<div class="hi-tl"><div class="hi-tl-h">YOUR LISTENS</div>${pts.map((p, i) => {
+      const dl = i ? p.final - pts[i - 1].final : null;
+      const dtxt = dl === null ? '' : (Math.abs(dl) < 0.05 ? '=' : (dl > 0 ? '+' : '−') + Math.abs(dl).toFixed(1));
+      return `<div class="hi-tl-row${p.cur ? ' cur' : ''}"><span class="d">${esc(fmtDate(p.at))}${p.cur ? ' (now)' : ''}</span>` +
+             `<span class="v">${p.final.toFixed(1)} · ${esc(p.grade)}</span><span class="dl ${dl > 0.05 ? 'up' : dl < -0.05 ? 'down' : ''}">${dtxt}</span></div>`;
+    }).join('')}</div>`;
+  }
+  item.querySelector('.hi-detail').innerHTML = `${note}${trks}${tl}
     <div class="hi-actions">
+      <a class="hi-btn" href="${esc(listenUrl(entry.meta))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;text-align:center">▶ ${esc(SERVICES[service].name)}</a>
       <button class="hi-btn" data-act="rerate">Re-rate</button>
       <button class="hi-btn" data-act="image">Save as image</button>
       <button class="hi-btn danger" data-act="delete">Delete</button>
@@ -2294,7 +2473,7 @@ function buildHistoryList() {
         <span class="hi-cover"></span>
         <div class="hi-info">
           <div class="hi-title">${esc(entry.meta.title)}</div>
-          <div class="hi-sub">${esc(entry.meta.artist)}${entry.meta.year ? '  ·  ' + esc(entry.meta.year) : ''}  ·  ${esc(date)}</div>
+          <div class="hi-sub">${esc(entry.meta.artist)}${entry.meta.year ? '  ·  ' + esc(entry.meta.year) : ''}  ·  ${esc(date)}${entry.prev?.length ? `  ·  ${entry.prev.length + 1} listens` : ''}</div>
         </div>
         <div class="hi-right">
           <div class="hi-score" style="color:${scoreColor(entry.final)}">${entry.final.toFixed(1)}</div>
@@ -2421,9 +2600,9 @@ function removeListenMatching(meta) {
 
 // ── Backup: export / import ─────────────────────────────
 function exportData() {
-  const hist = getHistory(), listen = getListen();
-  if (!hist.length && !listen.length) { setStatus('status-data', 'Nothing to export yet.', true); return; }
-  const data = { app: 'albumrater', version: 2, exportedAt: new Date().toISOString(), history: hist, listen };
+  const hist = getHistory(), listen = getListen(), drafts = getDrafts();
+  if (!hist.length && !listen.length && !drafts.length) { setStatus('status-data', 'Nothing to export yet.', true); return; }
+  const data = { app: 'albumrater', version: 3, exportedAt: new Date().toISOString(), history: hist, listen, drafts };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
@@ -2431,7 +2610,7 @@ function exportData() {
   a.download = `album-rater-backup-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  setStatus('status-data', `Exported ${hist.length} album${hist.length === 1 ? '' : 's'} and ${listen.length} listen-list item${listen.length === 1 ? '' : 's'}.`);
+  setStatus('status-data', `Exported ${hist.length} album${hist.length === 1 ? '' : 's'}, ${listen.length} listen-list item${listen.length === 1 ? '' : 's'} and ${drafts.length} in progress.`);
 }
 
 // Imported files are untrusted: rebuild every entry from known fields only.
@@ -2451,6 +2630,11 @@ function cleanEntry(e) {
   }));
   if (!tracks.length) return null;
   const final = clamp100(e.final);
+  const prev = (Array.isArray(e.prev) ? e.prev : []).slice(0, 50).filter(p => p && typeof p === 'object').map(p => ({
+    at: num(p.at, 0), final: clamp100(p.final), trackScore: clamp100(p.trackScore), enjoy: clamp100(p.enjoy),
+    grade: grade(clamp100(p.final)), note: str(p.note, 500),
+    ratings: (Array.isArray(p.ratings) ? p.ratings : []).slice(0, 300).map(r => Math.min(4, Math.max(0, Math.round(num(r))))),
+  }));
   return {
     id: num(e.id, Date.now()),
     savedAt: num(e.savedAt, Date.now()),
@@ -2465,7 +2649,21 @@ function cleanEntry(e) {
     final,
     grade: grade(final),
     note: str(e.note, 500),
+    ...(prev.length ? { prev } : {}),
   };
+}
+function cleanDraft(d) {
+  if (!d || typeof d !== 'object' || !d.meta || !Array.isArray(d.tracks) || !d.tracks.length) return null;
+  const tracks = d.tracks.slice(0, 300).map((t, i) => ({
+    disc: t.disc == null ? null : num(t.disc, null), position: num(t.position, i + 1),
+    title: str(t.title), duration: str(t.duration, 10) || '?:??',
+  }));
+  const meta = { title: str(d.meta.title), artist: str(d.meta.artist), year: str(d.meta.year, 4),
+                 mbid: safeId(d.meta.mbid), rgid: safeId(d.meta.rgid), ...(d.meta.manual ? { manual: true } : {}) };
+  if (!meta.title) return null;
+  const ratings = tracks.map((_, i) => Math.min(4, Math.max(0, Math.round(num(d.ratings?.[i])))));
+  return { key: draftKey(meta), meta, tracks, ratings, enjoy: String(clamp100(d.enjoy ?? 75)),
+           note: str(d.note, 280), savedAt: num(d.savedAt, Date.now()) };
 }
 function cleanListen(x) {
   if (!x || typeof x !== 'object' || !x.title) return null;
@@ -2483,7 +2681,8 @@ async function importData(file) {
   catch { setStatus('status-data', 'That file is not valid JSON.', true); return; }
   const rawHist   = Array.isArray(data) ? data : data?.history;          // v1 exports were a bare array
   const rawListen = Array.isArray(data) ? [] : (data?.listen || []);
-  if (!Array.isArray(rawHist) || !Array.isArray(rawListen)) {
+  const rawDrafts = Array.isArray(data) ? [] : (data?.drafts || []);
+  if (!Array.isArray(rawHist) || !Array.isArray(rawListen) || !Array.isArray(rawDrafts)) {
     setStatus('status-data', 'This does not look like an Album Rater backup.', true);
     return;
   }
@@ -2505,7 +2704,18 @@ async function importData(file) {
     if (x && !keys.has(listenKey(x))) { listen.push(x); keys.add(listenKey(x)); addedL++; }
   });
 
-  if (!lsSet(LS_HISTORY, hist) || !lsSet(LS_LISTEN, listen)) {
+  const drafts = getDrafts();
+  let addedD = 0;
+  rawDrafts.forEach(raw => {
+    const d = cleanDraft(raw);
+    if (!d) return;
+    const j = drafts.findIndex(x => x.key === d.key);
+    if (j < 0) { drafts.push(d); addedD++; }
+    else if (d.savedAt > (drafts[j].savedAt || 0)) drafts[j] = d;        // keep the newer copy
+  });
+  drafts.sort((a, b) => b.savedAt - a.savedAt);
+
+  if (!lsSet(LS_HISTORY, hist) || !lsSet(LS_LISTEN, listen) || !lsSet(LS_DRAFTS, drafts)) {
     setStatus('status-data', 'Browser storage is full — the import may be incomplete.', true);
     return;
   }
@@ -2513,6 +2723,7 @@ async function importData(file) {
   setStatus('status-data',
     `Imported ${added} album${added === 1 ? '' : 's'}` +
     (addedL ? ` and ${addedL} listen-list item${addedL === 1 ? '' : 's'}` : '') +
+    (addedD ? ` · ${addedD} in progress` : '') +
     (dupes ? ` · ${dupes} already here` : '') + (bad ? ` · ${bad} skipped (invalid)` : '') + '.');
 }
 
@@ -2528,10 +2739,10 @@ function storageChars() {
   return n;
 }
 function refreshSettings() {
-  const h = getHistory().length, l = getListen().length;
+  const h = getHistory().length, l = getListen().length, dn = getDrafts().length;
   const chars = storageChars(), pct = Math.round(chars / 50000);        // of ~5 million characters
   $('data-summary').textContent =
-    `${h} album${h === 1 ? '' : 's'} rated · ${l} on your listen list · about ${Math.max(1, Math.round(chars / 1024))} KB used (${pct}% of the browser's ~5 MB limit).` +
+    `${h} album${h === 1 ? '' : 's'} rated · ${l} on your listen list${dn ? ` · ${dn} in progress` : ''} · about ${Math.max(1, Math.round(chars / 1024))} KB used (${pct}% of the browser's ~5 MB limit).` +
     (pct >= 80 ? ' Nearly full — export a backup.' : '');
   $('about-ver').textContent = `Album Rater ${CHANGELOG[0].ver}. Your data lives only in this browser, so export a backup now and then.`;
 }
@@ -2579,7 +2790,9 @@ $('btn-man-go').addEventListener('click', () => {
     title, artist: $('man-artist').value.trim() || 'Unknown artist',
     year: $('man-year').value.replace(/\D/g, '').slice(0, 4), mbid: null, rgid: null, manual: true,
   };
-  loadIntoRating({ meta, tracks, ratings: tracks.map(() => 0), enjoy: 75, note: '' });
+  const dr = draftFor(meta, tracks.length);
+  loadIntoRating({ meta, tracks, ratings: dr ? dr.ratings.slice() : tracks.map(() => 0), enjoy: dr ? dr.enjoy : 75, note: dr ? dr.note : '' });
+  if (dr) setStatus('status-tracks', 'Picked up your saved progress.');
   navTo('scr-rating');
 });
 
@@ -2608,6 +2821,7 @@ function buildListen() {
           <div class="hi-sub">${esc(item.artist || 'Unknown artist')}${item.year ? '  ·  ' + esc(item.year) : ''}</div>
         </div>
         <div class="lis-actions">
+          <a class="hi-btn lis-play" href="${esc(listenUrl(item))}" target="_blank" rel="noopener noreferrer" title="Listen on ${esc(SERVICES[service].name)}" aria-label="Listen on ${esc(SERVICES[service].name)}">▶</a>
           <button class="hi-btn lis-rate" data-act="rate">Rate</button>
           <button class="lis-del" data-act="del" aria-label="Remove">×</button>
         </div>
