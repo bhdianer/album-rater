@@ -992,6 +992,18 @@ textarea#man-tracks::placeholder { color: var(--muted); }
 .listen-status { padding: 0 20px; }
 .lis-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
 .lis-rate { flex: none; min-width: 0; padding: 8px 14px; }
+.aoty-text { width: 100%; box-sizing: border-box; min-height: 90px; background: var(--surface); color: var(--text); border: 1px solid var(--line); padding: 10px 12px; font: 13px 'Inter', sans-serif; resize: vertical; margin-bottom: 8px; }
+.aoty-tag { color: var(--accent); }
+.set-row[hidden] { display: none; }
+.fav-item { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 14px; padding: 13px 14px; margin-bottom: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fav-item:active { border-color: var(--accent); }
+.fav-item.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.fav-item .n { color: var(--sub); font-size: 12px; min-width: 24px; }
+.fav-item .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-item .d { color: var(--sub); font-size: 12px; }
+.fav-mark { color: var(--accent); }
+.res-fav { margin: 0; padding: 14px 20px 2px; font-size: 13px; color: var(--text); }
+.res-fav[hidden] { display: none; }
 .lis-play { flex: none; min-width: 0; padding: 8px 11px; text-decoration: none; text-align: center; }
 .listen-link { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent); text-decoration: none; letter-spacing: .02em; }
 .dup-banner {
@@ -1173,6 +1185,8 @@ textarea#man-tracks::placeholder { color: var(--muted); }
       </div>
     </div>
 
+    <div class="res-fav" id="res-fav" hidden></div>
+
     <div class="sub-scores">
       <div class="sub-score">
         <div class="ss-label">Tracklist</div>
@@ -1325,6 +1339,21 @@ textarea#man-tracks::placeholder { color: var(--muted); }
     <div class="status-msg" id="status-data"></div>
   </div>
   <div class="set-section">
+    <div class="set-label">IMPORT FROM ALBUM OF THE YEAR</div>
+    <div class="set-note">On albumoftheyear.org open your profile → Albums → Rated. Select all (Ctrl+A), copy, and paste below. Only the score is imported, with the date you rated it. Albums already in your history are skipped, so you can paste again later.</div>
+    <textarea class="aoty-text" id="aoty-text" placeholder="Paste your AOTY ratings page here…" spellcheck="false"></textarea>
+    <div class="set-row">
+      <button class="btn btn-ghost" id="btn-aoty-file">Choose a .txt file</button>
+      <button class="btn btn-primary" id="btn-aoty-go">Import ratings</button>
+    </div>
+    <input type="file" id="file-aoty" accept="text/plain,.txt" hidden>
+    <div class="status-msg" id="status-aoty"></div>
+    <div class="set-row" id="row-covers" hidden>
+      <button class="btn btn-ghost" id="btn-aoty-covers">Find album covers</button>
+    </div>
+    <div class="status-msg" id="status-covers"></div>
+  </div>
+  <div class="set-section">
     <div class="set-label">ABOUT</div>
     <div class="set-note" id="about-ver"></div>
   </div>
@@ -1355,6 +1384,23 @@ textarea#man-tracks::placeholder { color: var(--muted); }
   </div>
 </div>
 
+<!-- ── Favorite-track modal ──────────────────────────── -->
+<div class="modal-overlay" id="modal-fav">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Favorite track?</span>
+      <button class="modal-close" id="close-fav-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="set-note" style="margin:0;padding:14px 16px 12px">Pick the one you would keep from this album. It does not change the score.</div>
+      <div id="fav-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="btn-fav-none">No favorite</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── Share-card modal ──────────────────────────────── -->
 <div class="modal-overlay" id="modal-image">
   <div class="modal">
@@ -1375,6 +1421,22 @@ textarea#man-tracks::placeholder { color: var(--muted); }
 <script>
 // ── Changelog ──────────────────────────────────────────
 const CHANGELOG = [
+  {
+    ver: 'v6.3',
+    date: 'Dec 2026',
+    items: [
+      'Favorite track: after "Calculate score", pick your favorite among the tracks you rated Fire (or skip). It shows on the results, the share image, in History and in Stats',
+      'Settings → "Find album covers" looks up covers for the albums you imported from AOTY',
+    ],
+  },
+  {
+    ver: 'v6.2',
+    date: 'Dec 2026',
+    items: [
+      'Import your ratings from Album of the Year (Settings): copy your ratings page, paste it, done — score only, no tracklist',
+      'Imported albums are marked AOTY and left out of the track-based stats; rating one in the app later keeps the AOTY score as an earlier listen',
+    ],
+  },
   {
     ver: 'v6.1',
     date: 'Dec 2026',
@@ -1472,9 +1534,9 @@ const CHANGELOG = [
 ];
 
 // ── State ──────────────────────────────────────────────
-const S = { tracks: [], ratings: [], meta: {}, note: '', editingId: null, viaSearch: false, rerateOf: null, returnDepth: 0 };
+const S = { tracks: [], ratings: [], meta: {}, note: '', editingId: null, viaSearch: false, rerateOf: null, fav: null, returnDepth: 0 };
 const MB = 'https://musicbrainz.org/ws/2';
-const HDRS = { 'User-Agent': 'AlbumRater/6.1 (album-rater@example.com)' };
+const HDRS = { 'User-Agent': 'AlbumRater/6.3 (album-rater@example.com)' };
 const W = { 0: 0, 1: 50, 2: 75, 3: 100, 4: 0 };
 const LABELS = { 0: 'Skip', 1: 'OK', 2: 'Good', 3: '🔥', 4: 'Skit' };
 const PCT = { 0: 0, 1: 33, 2: 66, 3: 100, 4: 0 };
@@ -1867,7 +1929,7 @@ async function loadTracklist(rel) {
   const token  = ++loadToken;
 
   S.meta = { title: rel.title, artist, year, mbid: rel.id, rgid: rel['release-group']?.id || null };
-  S.editingId = null; S.viaSearch = false; S.rerateOf = null;
+  S.editingId = null; S.viaSearch = false; S.rerateOf = null; S.fav = null;
   setListenLink($('rating-listen'), S.meta);
   updateDupBanner();
   S.note = '';
@@ -1999,9 +2061,9 @@ function applyRatingsToUI() {
 }
 
 // Fill the rating screen from a saved draft or a history entry.
-function loadIntoRating({ meta, tracks, ratings, enjoy, note, editingId = null }) {
+function loadIntoRating({ meta, tracks, ratings, enjoy, note, editingId = null, fav = null }) {
   S.meta = meta; S.tracks = tracks; S.ratings = ratings;
-  S.note = note || ''; S.editingId = editingId; S.viaSearch = false; S.rerateOf = null;
+  S.note = note || ''; S.editingId = editingId; S.viaSearch = false; S.rerateOf = null; S.fav = fav;
   resultsReady = false;
   setListenLink($('rating-listen'), meta);
   $('rating-album-name').textContent = meta.title;
@@ -2035,6 +2097,44 @@ $('btn-calc').addEventListener('click', () => {
   const final      = (trackScore + enjoy) / 2;
   const counts     = [0,1,2,3,4].map(v => S.ratings.filter(r => r === v).length);
 
+  // Ask for a favorite among the Fire (3) tracks, then go on to the results.
+  const cands = S.ratings.map((r, i) => r === 3 ? i : -1).filter(i => i >= 0);
+  if (S.fav != null && S.ratings[S.fav] !== 3) S.fav = null;
+  favPending = { trackScore, enjoy, final, counts };
+  if (!cands.length) { S.fav = null; finishCalc(); return; }
+  openFavModal(cands);
+});
+
+let favPending = null;
+function openFavModal(cands) {
+  const list = $('fav-list');
+  list.replaceChildren();
+  cands.forEach(i => {
+    const t = S.tracks[i];
+    const b = document.createElement('button');
+    b.className = 'fav-item' + (i === S.fav ? ' selected' : '');
+    b.dataset.i = i;
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = trackNum(t);
+    const ti = document.createElement('span'); ti.className = 't'; ti.textContent = t.title;
+    const d = document.createElement('span'); d.className = 'd'; d.textContent = t.duration;
+    b.append(n, ti, d);
+    list.appendChild(b);
+  });
+  openModal('modal-fav');
+}
+$('fav-list').addEventListener('click', e => {
+  const b = e.target.closest('.fav-item');
+  if (!b || !favPending) return;
+  S.fav = +b.dataset.i;
+  finishCalc();
+});
+$('btn-fav-none').addEventListener('click', () => { if (!favPending) return; S.fav = null; finishCalc(); });
+$('close-fav-modal').addEventListener('click', dismissModal);
+
+function finishCalc() {
+  if (!favPending) return;
+  const { trackScore, enjoy, final, counts } = favPending;
+  favPending = null;
   S_scores = { trackScore, enjoy, final };
   S.note = $('inp-note').value.trim();
   resultsReady = true;
@@ -2047,7 +2147,7 @@ $('btn-calc').addEventListener('click', () => {
 
   buildResults(trackScore, enjoy, final, counts);
   navTo('scr-results');
-});
+}
 
 // ── Results ────────────────────────────────────────────
 $('back-results').addEventListener('click', () => goBack('scr-rating'));
@@ -2078,6 +2178,9 @@ function buildResults(trackScore, enjoy, final, counts) {
 
   // Runtime
   $('res-runtime').textContent = fmtRuntime(S.tracks);
+  const favT = S.fav != null ? S.tracks[S.fav] : null;
+  $('res-fav').hidden = !favT;
+  $('res-fav').textContent = favT ? `★ Favorite: ${favT.title}` : '';
 
   // Best / worst track
   const rated = S.ratings.filter(r => r !== SKIT);   // skits never count as best/worst
@@ -2108,7 +2211,7 @@ function buildResults(trackScore, enjoy, final, counts) {
     div.className = 'rt-row' + (i === bestIdx ? ' rt-best' : i === worstIdx ? ' rt-worst' : '');
     div.innerHTML = `
       <span class="rt-num">${esc(num)}</span>
-      <span class="rt-title">${esc(t.title)}</span>
+      <span class="rt-title">${i === S.fav ? '<span class="fav-mark">★ </span>' : ''}${esc(t.title)}</span>
       <div class="rt-bar-wrap"><div class="rt-bar-fill fill-${r}" style="width:${PCT[r]}%"></div></div>
       <span class="rt-label" style="color:var(--r${r})">${LABELS[r]}</span>
     `;
@@ -2262,6 +2365,7 @@ $('dup-banner').addEventListener('click', e => {
     applyRatingsToUI();
     $('inp-enjoy').value = dup.enjoy;
     S.note = dup.note || ''; setNote(S.note);
+    S.fav = dup.fav ?? null;
   }
   S.editingId = dup.id; S.viaSearch = true;
   S.rerateOf = { final: dup.final, grade: dup.grade, at: dup.editedAt || dup.savedAt };
@@ -2319,11 +2423,12 @@ function saveToHistory(trackScore, enjoy, final) {
     final:      +final.toFixed(2),
     grade:      grade(final),
     note:       S.note || '',
+    fav:        S.fav ?? null,
   };
   const hist = getHistory();
   const i = S.editingId ? hist.findIndex(e => e.id === S.editingId) : -1;
   if (i >= 0) {                              // re-rate: update in place, keep the old score as an earlier listen
-    const old = hist[i], now = Date.now();
+    const { external, ...old } = hist[i], now = Date.now();
     const changed = old.final !== fields.final || (old.note || '') !== fields.note ||
       old.tracks.length !== fields.tracks.length || old.tracks.some((t, j) => t.rating !== fields.tracks[j].rating);
     const prev = old.prev ? [...old.prev] : [];
@@ -2415,11 +2520,12 @@ function trackNum(t) {
 
 // Expanded part of an entry: note, every track, actions. Built lazily.
 function fillDetail(item, entry) {
-  const note = entry.note ? `<div class="hi-note">${esc(entry.note)}</div>` : '';
-  const trks = entry.tracks.map(t => `
+  const note = (entry.note ? `<div class="hi-note">${esc(entry.note)}</div>` : '') +
+    (entry.external ? '<div class="hi-note">Rated on Album of the Year — score only, no track details.</div>' : '');
+  const trks = entry.tracks.map((t, i) => `
     <div class="hi-trk">
       <span class="hi-trk-n">${esc(trackNum(t))}</span>
-      <span class="hi-trk-t">${esc(t.title)}</span>
+      <span class="hi-trk-t">${i === entry.fav ? '<span class="fav-mark">★ </span>' : ''}${esc(t.title)}</span>
       <span class="hi-trk-r" style="color:var(--r${t.rating})">${LABELS[t.rating]}</span>
     </div>`).join('');
   let tl = '';
@@ -2436,7 +2542,7 @@ function fillDetail(item, entry) {
   item.querySelector('.hi-detail').innerHTML = `${note}${trks}${tl}
     <div class="hi-actions">
       <a class="hi-btn" href="${esc(listenUrl(entry.meta))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;text-align:center">▶ ${esc(SERVICES[service].name)}</a>
-      <button class="hi-btn" data-act="rerate">Re-rate</button>
+      ${entry.external ? '' : '<button class="hi-btn" data-act="rerate">Re-rate</button>'}
       <button class="hi-btn" data-act="image">Save as image</button>
       <button class="hi-btn danger" data-act="delete">Delete</button>
     </div>`;
@@ -2473,7 +2579,7 @@ function buildHistoryList() {
         <span class="hi-cover"></span>
         <div class="hi-info">
           <div class="hi-title">${esc(entry.meta.title)}</div>
-          <div class="hi-sub">${esc(entry.meta.artist)}${entry.meta.year ? '  ·  ' + esc(entry.meta.year) : ''}  ·  ${esc(date)}${entry.prev?.length ? `  ·  ${entry.prev.length + 1} listens` : ''}</div>
+          <div class="hi-sub">${esc(entry.meta.artist)}${entry.meta.year ? '  ·  ' + esc(entry.meta.year) : ''}  ·  ${esc(date)}${entry.prev?.length ? `  ·  ${entry.prev.length + 1} listens` : ''}${entry.external ? '  ·  <span class="aoty-tag">AOTY</span>' : ''}</div>
         </div>
         <div class="hi-right">
           <div class="hi-score" style="color:${scoreColor(entry.final)}">${entry.final.toFixed(1)}</div>
@@ -2556,11 +2662,11 @@ $('history-list').addEventListener('click', e => {
       meta: { ...entry.meta },
       tracks: entry.tracks.map(({ rating, ...t }) => t),
       ratings: entry.tracks.map(t => t.rating ?? 0),
-      enjoy: entry.enjoy, note: entry.note, editingId: entry.id,
+      enjoy: entry.enjoy, note: entry.note, editingId: entry.id, fav: entry.fav ?? null,
     });
     navTo('scr-rating');
   } else if (act.dataset.act === 'image') {
-    openCard({ meta: entry.meta, final: entry.final, grade: entry.grade, note: entry.note }, act);
+    openCard({ meta: entry.meta, final: entry.final, grade: entry.grade, note: entry.note, fav: entry.fav != null ? entry.tracks[entry.fav]?.title : null }, act);
   } else if (act.dataset.act === 'delete') {
     if (!act.classList.contains('confirm')) {
       act.classList.add('confirm'); act.textContent = 'Tap again to delete';
@@ -2621,6 +2727,7 @@ const safeId = v => { const s = String(v ?? ''); return /^[A-Za-z0-9-]{1,60}$/.t
 
 function cleanEntry(e) {
   if (!e || typeof e !== 'object' || !e.meta || !Array.isArray(e.tracks) || !Number.isFinite(+e.final)) return null;
+  const external = !!e.external;
   const tracks = e.tracks.slice(0, 300).map((t, i) => ({
     disc: t.disc == null ? null : num(t.disc, null),
     position: num(t.position, i + 1),
@@ -2628,7 +2735,8 @@ function cleanEntry(e) {
     duration: str(t.duration, 10) || '?:??',
     rating: Math.min(4, Math.max(0, Math.round(num(t.rating)))),
   }));
-  if (!tracks.length) return null;
+  if (!tracks.length && !external) return null;
+  const fav = Number.isInteger(+e.fav) && e.fav !== null && +e.fav >= 0 && +e.fav < tracks.length ? +e.fav : null;
   const final = clamp100(e.final);
   const prev = (Array.isArray(e.prev) ? e.prev : []).slice(0, 50).filter(p => p && typeof p === 'object').map(p => ({
     at: num(p.at, 0), final: clamp100(p.final), trackScore: clamp100(p.trackScore), enjoy: clamp100(p.enjoy),
@@ -2641,8 +2749,10 @@ function cleanEntry(e) {
     ...(e.editedAt ? { editedAt: num(e.editedAt) } : {}),
     meta: {
       title: str(e.meta.title), artist: str(e.meta.artist), year: str(e.meta.year, 4),
-      mbid: safeId(e.meta.mbid), rgid: safeId(e.meta.rgid), ...(e.meta.manual ? { manual: true } : {}),
+      mbid: safeId(e.meta.mbid), rgid: safeId(e.meta.rgid), ...(e.meta.manual ? { manual: true } : {}), ...(e.meta.aoty ? { aoty: true } : {}), ...(e.meta.coverTried ? { coverTried: true } : {}),
     },
+    ...(external ? { external: true } : {}),
+    ...(fav !== null ? { fav } : {}),
     tracks,
     trackScore: clamp100(e.trackScore),
     enjoy: clamp100(e.enjoy),
@@ -2739,6 +2849,7 @@ function storageChars() {
   return n;
 }
 function refreshSettings() {
+  refreshCoverBtn();
   const h = getHistory().length, l = getListen().length, dn = getDrafts().length;
   const chars = storageChars(), pct = Math.round(chars / 50000);        // of ~5 million characters
   $('data-summary').textContent =
@@ -2746,7 +2857,7 @@ function refreshSettings() {
     (pct >= 80 ? ' Nearly full — export a backup.' : '');
   $('about-ver').textContent = `Album Rater ${CHANGELOG[0].ver}. Your data lives only in this browser, so export a backup now and then.`;
 }
-$('btn-settings').addEventListener('click', () => { setStatus('status-data', ''); navTo('scr-settings'); });
+$('btn-settings').addEventListener('click', () => { setStatus('status-data', ''); setStatus('status-aoty', ''); setStatus('status-covers', ''); navTo('scr-settings'); });
 $('back-settings').addEventListener('click', () => goBack('scr-search'));
 $('btn-export').addEventListener('click', exportData);
 $('btn-import').addEventListener('click', () => $('file-import').click());
@@ -2755,6 +2866,143 @@ $('file-import').addEventListener('change', async e => {
   e.target.value = '';
   if (f) await importData(f);
 });
+
+// ── Import from Album of the Year ───────────────────────
+// A pasted ratings page repeats, per album: "Artist - Title", artist, title, "2013 • LP", score, "Nov 24".
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function parseAoty(text) {
+  const lines = String(text).split(/\r?\n/).map(l => l.replace(/\u00a0/g, ' ').trim());
+  const out = [];
+  for (let i = 2; i < lines.length; i++) {
+    const m = /^(\d{4})\s*[•·]\s*(.+)$/.exec(lines[i]);
+    if (!m) continue;
+    const artist = lines[i - 2], title = lines[i - 1];
+    if (!artist || !title) continue;
+    let j = i + 1; while (j < lines.length && !lines[j]) j++;
+    if (!/^\d{1,3}$/.test(lines[j] || '') || +lines[j] > 100) continue;
+    let k = j + 1; while (k < lines.length && !lines[k]) k++;
+    const d = /^([A-Z][a-z]{2})\s+(\d{1,2})$/.exec(lines[k] || '');
+    if (!d || MONTHS.indexOf(d[1]) < 0) continue;
+    out.push({ artist: str(artist), title: str(title), year: m[1], score: +lines[j], mon: MONTHS.indexOf(d[1]), day: +d[2] });
+  }
+  return out;
+}
+function importAoty(text) {
+  const rows = parseAoty(text);
+  if (!rows.length) {
+    setStatus('status-aoty', 'No ratings found. Copy your AOTY ratings page (Ctrl+A, Ctrl+C) and paste it here.', true);
+    return;
+  }
+  // The page lists newest first and shows no year: step back a year whenever the dates jump up.
+  let year = new Date().getFullYear(), prev = null;
+  rows.forEach(r => {
+    const ord = r.mon * 31 + r.day;
+    if (prev !== null && ord > prev) year--;
+    prev = ord; r.when = new Date(year, r.mon, r.day, 12, 0, 0).getTime();
+  });
+  const hist = getHistory();
+  const ids = new Set(hist.map(e => e.id));
+  const have = new Set(hist.map(e => listenKey({ title: e.meta.title, artist: e.meta.artist })));
+  let added = 0, dupes = 0, first = Infinity, last = -Infinity;
+  rows.forEach((r, idx) => {
+    const k = listenKey({ title: r.title, artist: r.artist });
+    if (have.has(k)) { dupes++; return; }
+    have.add(k);
+    let at = r.when + (rows.length - idx) * 1000;            // keeps the page's order within a day
+    while (ids.has(at)) at++;
+    ids.add(at);
+    hist.push({
+      id: at, savedAt: at, external: true,
+      meta: { title: r.title, artist: r.artist, year: r.year, mbid: null, rgid: null, aoty: true },
+      tracks: [], trackScore: r.score, enjoy: r.score, final: r.score, grade: grade(r.score), note: '',
+    });
+    added++; first = Math.min(first, r.when); last = Math.max(last, r.when);
+  });
+  hist.sort((a, b) => b.savedAt - a.savedAt);
+  if (added && !lsSet(LS_HISTORY, hist)) {
+    setStatus('status-aoty', 'Browser storage is full — export a backup, then try again.', true);
+    return;
+  }
+  const f = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  setStatus('status-aoty', added
+    ? `Imported ${added} album${added === 1 ? '' : 's'} (${f(first)} – ${f(last)})` + (dupes ? ` · ${dupes} already in your history` : '') + '.'
+    : `Nothing new: all ${dupes} album${dupes === 1 ? ' is' : 's are'} already in your history.`);
+  if (added) { $('aoty-text').value = ''; refreshSettings(); }
+  refreshCoverBtn();
+}
+$('btn-aoty-go').addEventListener('click', () => importAoty($('aoty-text').value));
+$('btn-aoty-file').addEventListener('click', () => $('file-aoty').click());
+$('file-aoty').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) importAoty(await f.text());
+});
+
+// ── Covers for score-only albums ────────────────────────
+const normT = s => {
+  const raw = String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const strip = x => x.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
+  return strip(raw) || raw.replace(/[^\p{L}\p{N}]+/gu, '');
+};
+async function lookupRg(meta) {
+  const luc = x => String(x).replace(/(["\\])/g, '\\$1');
+  const q = `releasegroup:"${luc(meta.title)}" AND artist:"${luc(meta.artist)}"`;
+  const data = await mbFetch(`${MB}/release-group?query=${encodeURIComponent(q)}&limit=8&fmt=json`);
+  const tn = normT(meta.title), an = normT(meta.artist);
+  if (!tn || !an) return null;
+  const hits = (data['release-groups'] || []).filter(rg => {
+    if (normT(rg.title) !== tn) return false;
+    const ac = rg['artist-credit'] || [];
+    return ac.some(c => [c.name, c.artist?.name].some(n => n && normT(n) === an)) ||
+           normT(ac.map(c => (c.name || '') + (c.joinphrase || '')).join('')) === an;
+  });
+  if (!hits.length) return null;
+  hits.sort((a, b) =>
+    ((b['first-release-date'] || '').slice(0, 4) === meta.year) - ((a['first-release-date'] || '').slice(0, 4) === meta.year) ||
+    (b.score || 0) - (a.score || 0));
+  return hits[0].id;
+}
+function refreshCoverBtn() {
+  const open = getHistory().filter(e => e.external && !e.meta.rgid && !e.meta.mbid);
+  const pending = open.filter(e => !e.meta.coverTried).length, missed = open.length - pending;
+  $('row-covers').hidden = !open.length;
+  const b = $('btn-aoty-covers');
+  b.dataset.mode = pending ? 'find' : 'retry';
+  b.textContent = pending ? `Find album covers (${pending})` : `Retry ${missed} without a cover`;
+}
+let coverRun = false;
+async function findCovers(retry) {
+  if (coverRun) return;
+  coverRun = true;
+  const btn = $('btn-aoty-covers'); btn.disabled = true;
+  try {
+    if (retry) {
+      const h = getHistory();
+      h.forEach(e => { if (e.external && !e.meta.rgid) delete e.meta.coverTried; });
+      lsSet(LS_HISTORY, h);
+    }
+    const todo = getHistory().filter(e => e.external && !e.meta.rgid && !e.meta.mbid && !e.meta.coverTried);
+    let found = 0, none = 0, fails = 0, stopped = false;
+    for (let i = 0; i < todo.length; i++) {
+      setStatus('status-covers', `Looking up covers… ${i + 1}/${todo.length}`);
+      let id = null, failed = false;
+      try { id = await lookupRg(todo[i].meta); fails = 0; } catch { failed = true; fails++; }
+      if (failed) {
+        if (fails >= 2) { stopped = true; break; }       // offline or blocked: stop, nothing is flagged
+      } else {
+        const h = getHistory(), t = h.find(x => x.id === todo[i].id);   // re-read: edits made meanwhile are kept
+        if (t) { if (id) { t.meta.rgid = id; found++; } else { t.meta.coverTried = true; none++; } lsSet(LS_HISTORY, h); }
+      }
+      await new Promise(r => setTimeout(r, 1100));        // MusicBrainz allows about one request a second
+    }
+    setStatus('status-covers', stopped
+      ? `Connection problem: stopped after ${found} found. Try again later.`
+      : `Covers found for ${found} album${found === 1 ? '' : 's'}` + (none ? ` · ${none} not found` : '') + '.', stopped);
+  } finally {
+    coverRun = false; btn.disabled = false; refreshCoverBtn();
+  }
+}
+$('btn-aoty-covers').addEventListener('click', e => findCovers(e.currentTarget.dataset.mode === 'retry'));
 
 // ── Manual album ────────────────────────────────────────
 function parseTracks(text) {
@@ -2906,19 +3154,22 @@ function buildStats() {
   const avg = finals.reduce((s, v) => s + v, 0) / n;
   const median = n % 2 ? finals[(n - 1) / 2] : (finals[n / 2 - 1] + finals[n / 2]) / 2;
   const byScore = [...hist].sort((a, b) => b.final - a.final);
-  const allTracks = hist.flatMap(e => e.tracks);
+  const full = hist.filter(e => !e.external);            // albums rated track by track
+  const nExt = hist.length - full.length;
+  const allTracks = full.flatMap(e => e.tracks);
   const counted = allTracks.filter(t => t.rating !== SKIT);
   const skits = allTracks.length - counted.length;
   const secs = allTracks.reduce((s, t) => s + durSecs(t.duration), 0);
-  const avgTrack = hist.reduce((s, e) => s + e.trackScore, 0) / n;
-  const avgEnjoy = hist.reduce((s, e) => s + e.enjoy, 0) / n;
+  const avgTrack = full.length ? full.reduce((s, e) => s + e.trackScore, 0) / full.length : 0;
+  const avgEnjoy = full.length ? full.reduce((s, e) => s + e.enjoy, 0) / full.length : 0;
   const gap = avgEnjoy - avgTrack;
 
   const sec  = (title, inner) => `<div class="st-sec"><div class="st-title">${title}</div>${inner}</div>`;
   const cell = (v, l) => `<div class="st-cell"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   const parts = [];
 
-  parts.push(sec('OVERVIEW', `<div class="st-grid">${cell(n, 'Albums')}${cell(counted.length, 'Tracks rated')}${cell(fmtHours(secs), 'Listening time')}${cell(avg.toFixed(1), 'Average')}${cell(median.toFixed(1), 'Median')}${cell(skits, 'Skits excluded')}</div>`));
+  parts.push(sec('OVERVIEW', `<div class="st-grid">${cell(n, 'Albums')}${cell(counted.length, 'Tracks rated')}${cell(fmtHours(secs), 'Listening time')}${cell(avg.toFixed(1), 'Average')}${cell(median.toFixed(1), 'Median')}${cell(skits, 'Skits excluded')}</div>` +
+    (nExt ? `<div class="st-note" style="margin-top:8px">${nExt} of ${n} albums are score-only (imported from AOTY): they count in scores, grades, artists and decades, not in track stats.</div>` : '')));
 
   const order = ['S', 'A', 'B', 'C', 'D', 'F'];
   const gc = Object.fromEntries(order.map(g => [g, hist.filter(e => e.grade === g).length]));
@@ -2927,20 +3178,25 @@ function buildStats() {
 
   const rc = [0, 1, 2, 3].map(v => counted.filter(t => t.rating === v).length);
   const rt = rc.reduce((s, v) => s + v, 0) || 1;
-  parts.push(sec('HOW YOU RATE TRACKS',
+  if (counted.length) parts.push(sec('HOW YOU RATE TRACKS',
     `<div class="st-stack">${rc.map((c, v) => `<span style="width:${(c / rt * 100).toFixed(1)}%;background:var(--r${v})"></span>`).join('')}</div>
      <div class="st-legend">${rc.map((c, v) => `<span style="color:var(--r${v})">${LABELS[v]} ${Math.round(c / rt * 100)}%</span>`).join('')}</div>`));
 
   const gapTxt = Math.abs(gap) < 1
     ? 'Your overall enjoyment matches what your track ratings add up to.'
     : `You enjoy albums about ${Math.abs(gap).toFixed(0)} points ${gap > 0 ? 'more' : 'less'} than their tracklists add up to.`;
-  parts.push(sec('TRACKLIST VS ENJOYMENT',
+  if (full.length) parts.push(sec('TRACKLIST VS ENJOYMENT',
     barRow('Tracklist', avgTrack.toFixed(1), avgTrack) + barRow('Enjoyment', avgEnjoy.toFixed(1), avgEnjoy) +
     `<div class="st-note" style="margin-top:8px">${gapTxt}</div>`));
 
   const row = e => `<div class="st-list-row"><div class="t">${esc(e.meta.title)}<small>${esc(e.meta.artist)}${e.meta.year ? ' · ' + esc(e.meta.year) : ''}</small></div><div class="s" style="color:${scoreColor(e.final)}">${e.final.toFixed(1)}</div></div>`;
   parts.push(sec('TOP ALBUMS', byScore.slice(0, 5).map(row).join('')));
   if (n > 5) parts.push(sec('LOWEST ALBUMS', byScore.slice(-3).reverse().map(row).join('')));
+
+  const favs = full.filter(e => e.fav != null && e.tracks[e.fav]).sort((a, b) => b.final - a.final);
+  if (favs.length) parts.push(sec('FAVORITE TRACKS',
+    favs.slice(0, 8).map(e => `<div class="st-list-row"><div class="t">${esc(e.tracks[e.fav].title)}<small>${esc(e.meta.title)} · ${esc(e.meta.artist)}</small></div><div class="s" style="color:var(--accent)">★</div></div>`).join('') +
+    `<div class="st-note" style="margin-top:6px">${favs.length > 8 ? `Showing the 8 from your highest-rated albums. ` : ''}${favs.length} of ${full.length} albums have a favorite.</div>`));
 
   const ag = new Map();
   hist.forEach(e => {
@@ -3182,7 +3438,7 @@ function wrapText(c, text, maxW, maxLines) {
 }
 
 // 1080×1350 card: cover, title, artist, score + grade, optional note. No tracklist.
-async function renderCard({ meta, final, grade: g, note }) {
+async function renderCard({ meta, final, grade: g, note, fav }) {
   const CW = 1080, CH = 1350;
   const SERIF = '"Instrument Serif", Georgia, serif', SANS = 'Inter, system-ui, sans-serif';
   await Promise.all(['68px "Instrument Serif"', 'italic 40px "Instrument Serif"', '500 30px Inter']
@@ -3203,11 +3459,11 @@ async function renderCard({ meta, final, grade: g, note }) {
   const title = meta.title || 'Untitled';
   c.font = `68px ${SERIF}`;
   const tl = wrapText(c, title, CW - 160, 2);
-  const hasNote = !!note;
+  const hasNote = !!note, hasFav = !!fav;
   c.font = `italic 40px ${SERIF}`;
   const nl = hasNote ? wrapText(c, `“${note}”`, CW - 200, 6) : [];
 
-  const fixed = 60 + tl.length * 76 + 10 + 46 + 56 + 190 + (hasNote ? 56 + 40 + nl.length * 54 : 0);
+  const fixed = 60 + tl.length * 76 + 10 + 46 + 56 + 190 + (hasFav ? 64 : 0) + (hasNote ? 56 + 40 + nl.length * 54 : 0);
   const cs = Math.max(240, Math.min(hasNote ? 480 : 600, CH - 140 - fixed));
   let y = Math.max(70, (CH - (cs + fixed)) / 2);
 
@@ -3268,6 +3524,15 @@ async function renderCard({ meta, final, grade: g, note }) {
   c.fillText(g, bx + box / 2, by + box / 2 + 32);
   y += 190;
 
+  // favorite track
+  if (hasFav) {
+    c.fillStyle = tint; c.font = `500 30px ${SANS}`; c.textAlign = 'center';
+    let ft = `★  ${fav}`;
+    while (ft.length > 3 && c.measureText(ft).width > CW - 160) ft = ft.slice(0, -2) + '…';
+    c.fillText(ft, CW / 2, y + 34);
+    y += 64;
+  }
+
   // note
   if (hasNote) {
     y += 56;
@@ -3303,7 +3568,7 @@ async function openCard(data, btn) {
 
 $('btn-image').addEventListener('click', e => {
   if (!resultsReady) return;
-  openCard({ meta: S.meta, final: S_scores.final, grade: grade(S_scores.final), note: S.note }, e.currentTarget);
+  openCard({ meta: S.meta, final: S_scores.final, grade: grade(S_scores.final), note: S.note, fav: S.fav != null ? S.tracks[S.fav]?.title : null }, e.currentTarget);
 });
 $('close-image').addEventListener('click', dismissModal);
 $('modal-image').addEventListener('click', e => { if (e.target === $('modal-image')) dismissModal(); });
