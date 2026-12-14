@@ -36,3 +36,4 @@ self.addEventListener('fetch', e => {
   }
   // MusicBrainz and cover art always go straight to the network.
 });
+
